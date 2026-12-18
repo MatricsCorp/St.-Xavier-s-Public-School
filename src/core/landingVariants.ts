@@ -179,14 +179,14 @@ export const LANDING_VARIANTS: Record<LandingVariantId, LandingVariantSpec> = {
         {
           id: 'p2',
           indexLabel: '02',
-          titleEn: 'Zero Parent Exclusion',
-          titleHi: 'शून्य-बहिष्कार अभिभावक जुड़ाव',
+          titleEn: 'Connected Family Updates',
+          titleHi: 'हर परिवार से जुड़ा संवाद',
           subtitleEn: 'Parent Portal, Hindi/English SMS & Printed Circulars',
           subtitleHi: 'अभिभावक पोर्टल, हिन्दी/अंग्रेज़ी SMS और मुद्रित परिपत्र',
           bodyEn:
-            'Whether families use the online Parent Portal or basic phones, attendance alerts, fee receipts, and circulars from our I.T.I. Rampur office reach every household on time.',
+            'Whether families use the online Parent Portal or basic phones, homework schedules, academic milestones, and circulars from our I.T.I. Rampur office reach every household on time.',
           bodyHi:
-            'चाहे अभिभावक डिजिटल पोर्टल चलाएँ या साधारण फ़ोन—उपस्थिति सूचना, फ़ीस रसीद और परिपत्र आई.टी.आई. रामपुर कार्यालय से समय पर पहुँचते हैं।',
+            'चाहे अभिभावक डिजिटल पोर्टल चलाएँ या साधारण फ़ोन—गृहकार्य, परीक्षा तिथियाँ और परिपत्र आई.टी.आई. रामपुर कार्यालय से समय पर पहुँचते हैं।',
         },
         {
           id: 'p3',
@@ -196,9 +196,9 @@ export const LANDING_VARIANTS: Record<LandingVariantId, LandingVariantSpec> = {
           subtitleEn: 'Managed by Korba Development Educational Society (Est. 2001)',
           subtitleHi: 'कोरबा डेवलपमेंट एजुकेशनल सोसाइटी द्वारा संचालित (स्था. 2001)',
           bodyEn:
-            'Celebrating our 25th anniversary year in Korba with a separate merit scholarship & educational aid ledger audited independently from school tuition accounts.',
+            'Celebrating our 25th anniversary year in Korba with merit scholarships, sibling support programs, and value-centered CBSE Senior Secondary education.',
           bodyHi:
-            'कोरबा में 25वें स्थापना वर्ष के साथ मेधावी छात्रों हेतु अलग छात्रवृत्ति एवं शैक्षणिक सहायता बहीखाता, जो स्कूल खातों से पृथक एवं पारदर्शी है।',
+            'कोरबा में 25वें स्थापना वर्ष के साथ मेधावी छात्रों हेतु छात्रवृत्ति एवं शैक्षणिक सहयोग तथा मूल्य-आधारित सीबीएसई शिक्षा।',
         },
       ],
     },
@@ -218,9 +218,9 @@ export const LANDING_VARIANTS: Record<LandingVariantId, LandingVariantSpec> = {
       titleEn: 'Start Your Admission Enquiry',
       titleHi: 'ऑनलाइन प्रवेश पूछताछ एवं डिजिटल पोर्टल',
       subtitleEn:
-        'Submit your enquiry directly to our I.T.I. Rampur, Korba admissions office, or sign in to the Parent, Teacher, or School Admin portal.',
+        'Submit your enquiry directly to our I.T.I. Rampur, Korba admissions office, or sign in to the Parent & Student Portal.',
       subtitleHi:
-        'अपना आवेदन सीधे आई.टी.आई. रामपुर, कोरबा कार्यालय के प्रवेश इनबॉक्स में भेजें या अभिभावक, शिक्षक व प्रशासन पोर्टल खोलें।',
+        'अपना आवेदन सीधे आई.टी.आई. रामपुर, कोरबा कार्यालय के प्रवेश इनबॉक्स में भेजें या अभिभावक व विद्यार्थी पोर्टल खोलें।',
     },
   },
 
@@ -333,10 +333,10 @@ export const LANDING_VARIANTS: Record<LandingVariantId, LandingVariantSpec> = {
           indexLabel: '03.',
           titleEn: 'New Electives & Parent Portal',
           titleHi: 'नए सीबीएसई विषय एवं अभिभावक पोर्टल',
-          subtitleEn: 'Legal Studies, Psychology, Kathak & Live Alerts',
+          subtitleEn: 'Legal Studies, Psychology, Kathak & Live Updates',
           subtitleHi: 'लीगल स्टडीज़, मनोविज्ञान, कथक व त्वरित सूचना',
           bodyEn:
-            'Alongside 6 newly added CBSE electives, parents stay informed with attendance alerts, digital receipts, and printable circulars.',
+            'Alongside 6 newly added CBSE electives, families stay connected with class schedules, event calendars, and printable circulars.',
           bodyHi:
             '6 नए वैकल्पिक विषयों के साथ-साथ अभिभावकों को डिजिटल पोर्टल, SMS और मुद्रित परिपत्रों द्वारा हर गतिविधि की सूचना मिलती है।',
         },
@@ -358,149 +358,143 @@ export const LANDING_VARIANTS: Record<LandingVariantId, LandingVariantSpec> = {
       titleEn: 'Visit Campus or Submit Enquiry Online',
       titleHi: 'परिसर भ्रमण व ऑनलाइन प्रवेश पूछताछ',
       subtitleEn:
-        'Submit your admission enquiry directly to the I.T.I. Rampur, Korba office or enter the Parent, Teacher, or Admin School OS.',
+        'Submit your admission enquiry directly to the I.T.I. Rampur, Korba office or open the Parent & Student Portal.',
       subtitleHi:
-        'अपना आवेदन सीधे आई.टी.आई. रामपुर, कोरबा कार्यालय भेजें या अभिभावक, शिक्षक व प्रशासन पोर्टल खोलें।',
+        'अपना आवेदन सीधे आई.टी.आई. रामपुर, कोरबा कार्यालय भेजें या अभिभावक व विद्यार्थी पोर्टल खोलें।',
     },
   },
 
   horizon_digital_campus: {
     id: 'horizon_digital_campus',
     code: '03',
-    nameEn: 'Horizon Digital & STEAM',
-    nameHi: 'होराइज़न डिजिटल एवं STEAM',
-    pitchAudienceEn: 'Modern Digital Campus & Senior Secondary STEAM Pitch',
-    pitchAudienceHi: 'आधुनिक डिजिटल स्कूल OS एवं STEAM संकाय प्रस्तुति',
+    nameEn: 'Lit-Window 3D Campus',
+    nameHi: 'रोशन 3D कैंपस',
+    pitchAudienceEn: 'Dawn 3D Campus, One School Day & Live School OS Preview',
+    pitchAudienceHi: 'भोर का 3D परिसर, एक स्कूल दिवस और लाइव स्कूल OS झलक',
     summaryEn:
-      'High-contrast midnight slate & cobalt executive bento showcasing our 7 STEAM labs, Senior Secondary competitive edge, and connected Parent & Admin School OS.',
+      'Deep pine green and warm lamp gold 3D campus showcase: dawn windows light up as attendance is marked, five school-day stops walk through operations, paired with the Principal School OS and teacher/parent mobile screens.',
     summaryHi:
-      'आधुनिक नेवी-कोबाल्ट बेंटो ग्रिड में 7 विज्ञान व कंप्यूटर लैब, सीनियर सेकेंडरी तैयारी और एकीकृत डिजिटल स्कूल OS का प्रत्यक्ष प्रदर्शन।',
+      'गहरे देवदार हरे और सुनहरे दीप रंग में भोर का 3D स्कूल परिसर—उपस्थिति पर रोशन होती खिड़कियाँ, एक पूरा स्कूल दिवस, प्राचार्य स्कूल OS डैशबोर्ड तथा शिक्षक व अभिभावक मोबाइल स्क्रीन।',
     layoutStyle: 'executive_bento',
     themeTone: 'horizon',
-    palettePreview: ['#0B1628', '#1D4ED8', '#F8FAFC'],
+    palettePreview: ['#0B2E20', '#CDA643', '#EDF3EC'],
     hero: {
-      kickerEn: 'CBSE Senior Secondary 3330048 · 7 STEAM Labs · Digital Parent OS',
-      kickerHi: 'सीबीएसई 3330048 · 7 STEAM प्रयोगशालाएँ · डिजिटल अभिभावक पोर्टल',
-      headlineLine1En: 'Future-Ready',
-      headlineLine1Hi: 'भविष्य-उन्मुख सीबीएसई शिक्षा',
-      headlineAccentEn: 'CBSE & Connected Campus',
-      headlineAccentHi: 'एवं स्मार्ट स्कूल OS परिसर',
+      kickerEn: "St. Xavier's Public School, Korba · CBSE 3330048 · {SESSION}",
+      kickerHi: 'सेंट जेवियर्स पब्लिक स्कूल, कोरबा · सीबीएसई 3330048 · सत्र {SESSION}',
+      headlineLine1En: 'Every lit window',
+      headlineLine1Hi: 'हर रोशन खिड़की',
+      headlineAccentEn: 'is a class at work',
+      headlineAccentHi: 'एक सक्रिय कक्षा है',
       subtitleEn:
-        "Experience Korba's 25-year academic flagship re-engineered for modern families: 7 science & computing laboratories, real-world problem-solving projects, national exam coaching, and real-time Parent Portal visibility.",
+        'A window lights up when its teacher marks attendance. Teachers, the office and parents all see the same school day, as it happens.',
       subtitleHi:
-        'कोरबा के 25 वर्षीय प्रतिष्ठित संस्थान का आधुनिक डिजिटल स्वरूप: 7 विज्ञान व कंप्यूटर प्रयोगशालाएँ, रियल-वर्ल्ड प्रोजेक्ट, राष्ट्रीय परीक्षा तैयारी और अभिभावकों हेतु लाइव पोर्टल।',
-      primaryCtaEn: 'Apply Online for {SHORT_SESSION}',
-      primaryCtaHi: 'ऑनलाइन प्रवेश आवेदन {SHORT_SESSION}',
-      secondaryCtaEn: 'Explore Connected Portals',
-      secondaryCtaHi: 'डिजिटल पोर्टल देखें',
-      trustLineEn: 'I.T.I. Rampur, Korba 495677 · Nursery – Class XII · 90 Faculty · 1,800+ Learners',
-      trustLineHi: 'आई.टी.आई. रामपुर, कोरबा 495677 · नर्सरी से कक्षा 12 · 90 शिक्षक · 1,800+ विद्यार्थी',
+        'जब शिक्षक उपस्थिति दर्ज करते हैं तो खिड़की रोशन होती है। शिक्षक, कार्यालय और अभिभावक एक ही स्कूल दिवस को होते हुए देखते हैं।',
+      primaryCtaEn: 'Ask about admission',
+      primaryCtaHi: 'प्रवेश पूछताछ करें',
+      secondaryCtaEn: 'Walk through the day',
+      secondaryCtaHi: 'स्कूल दिवस देखें',
+      trustLineEn: 'Design demo with sample data · I.T.I. Rampur, Korba 495677',
+      trustLineHi: 'सैंपल डेटा सहित डिज़ाइन डेमो · आई.टी.आई. रामपुर, कोरबा 495677',
     },
     disclosureStrip: [
       {
         labelEn: 'Student Strength',
         labelHi: 'विद्यार्थी संख्या',
-        valueEn: '1,800+',
-        valueHi: '1,800+',
-        subEn: 'Nursery through Class XII',
-        subHi: 'नर्सरी से कक्षा XII',
+        valueEn: 'About 1,800 Students',
+        valueHi: 'लगभग 1,800 विद्यार्थी',
+        subEn: 'Nursery through Class 12',
+        subHi: 'नर्सरी से कक्षा 12',
       },
       {
         labelEn: 'Dedicated Labs',
         labelHi: 'प्रयोगशालाएँ',
-        valueEn: '7 Labs (135 m²)',
-        valueHi: '7 लैब (135 वर्ग मी.)',
-        subEn: 'Physics, Bio, Chem & CS',
+        valueEn: '7 Laboratories',
+        valueHi: '7 प्रयोगशालाएँ',
+        subEn: 'Physics, Chem, Bio & CS',
         subHi: 'विज्ञान व कंप्यूटर लैब',
       },
       {
-        labelEn: 'Campus Footprint',
-        labelHi: 'कैंपस क्षेत्रफल',
-        valueEn: '12,909 sq.m.',
-        valueHi: '12,909 वर्ग मी.',
-        subEn: '62 Rooms · 260 m² Library',
-        subHi: '62 कक्ष · 260 वर्ग मी. लाइब्रेरी',
+        labelEn: 'Campus & Library',
+        labelHi: 'कक्षाएँ व पुस्तकालय',
+        valueEn: '62 Classrooms',
+        valueHi: '62 कक्षाएँ',
+        subEn: 'Library & Campus Grounds',
+        subHi: 'पुस्तकालय एवं खेल मैदान',
       },
       {
-        labelEn: 'Faculty & Heritage',
-        labelHi: 'शिक्षक एवं परंपरा',
-        valueEn: '90 Teachers · 25th Yr',
-        valueHi: '90 शिक्षक · 25वाँ वर्ष',
-        subEn: 'CBSE 3330048 (till 2030)',
-        subHi: 'CBSE 3330048 (2030 तक)',
+        labelEn: 'Faculty & CBSE',
+        labelHi: 'शिक्षक एवं संबद्धता',
+        valueEn: '90 Teachers · Est. 2001',
+        valueHi: '90 शिक्षक · स्था. 2001',
+        subEn: 'CBSE Affiliation 3330048',
+        subHi: 'सीबीएसई संबद्धता 3330048',
       },
     ],
     aboutSection: {
-      eyebrowEn: 'Why St. Xavier’s Digital Campus OS',
-      eyebrowHi: 'आधुनिक डिजिटल कैंपस OS की विशेषताएँ',
-      titleEn: 'Built for Academic Performance & Complete Parent Transparency',
-      titleHi: 'उत्कृष्ट शैक्षणिक परिणाम व पूर्ण अभिभावक पारदर्शिता',
+      eyebrowEn: 'School OS',
+      eyebrowHi: 'स्कूल OS डैशबोर्ड',
+      titleEn: 'The principal sees the same building, from any phone or computer',
+      titleHi: 'प्राचार्या किसी भी फ़ोन या कंप्यूटर से वही पूरा भवन देखती हैं',
       leadEn:
-        'A unified public website and school operations platform tailored specifically for Director Pranjal Jha, Principal Rita Mukherjee, teachers, and Korba parents.',
+        'Attendance, fees, exams and parent messages sit in one system. A dark window shows where help is needed first.',
       leadHi:
-        'विद्यालय प्रबंधन, प्राचार्या, शिक्षकों और कोरबा के अभिभावकों के लिए विशेष रूप से तैयार एकीकृत वेबसाइट एवं डिजिटल स्कूल प्रबंधन प्रणाली।',
+        'उपस्थिति, शुल्क, परीक्षा और अभिभावक संदेश एक ही प्रणाली में। बिना रोशनी वाली खिड़की बताती है कि सहायता की आवश्यकता कहाँ है।',
       quoteOrStatementEn:
-        'Zero missed attendance notices, sequential immutable fee receipts, role-gated academic approvals, and multilingual access for every smartphone and keypad family.',
+        'A window lights up when its teacher marks attendance. Teachers, the office and parents all see the same school day, as it happens.',
       quoteOrStatementHi:
-        'समय पर उपस्थिति अलर्ट, क्रमांकित डिजिटल फ़ीस रसीद, अनुमोदित परीक्षा परिणाम और हर परिवार तक हिन्दी व अंग्रेज़ी में सीधी पहुँच।',
+        'जब शिक्षक उपस्थिति दर्ज करते हैं तो खिड़की रोशन होती है। शिक्षक, कार्यालय और अभिभावक एक ही स्कूल दिवस को होते हुए देखते हैं।',
       pillars: [
         {
           id: 'd1',
           indexLabel: '01',
-          titleEn: 'Senior Secondary & Competitive Track',
-          titleHi: 'सीनियर सेकेंडरी एवं प्रतियोगी तैयारी',
-          subtitleEn: 'PCM · PCB · Commerce · Humanities · Computer Science',
-          subtitleHi: 'गणित · जीव विज्ञान · कॉमर्स · आर्ट्स · कंप्यूटर साइंस',
-          bodyEn:
-            'Interdisciplinary problem-solving across 7 specialized laboratories with structured preparation for national-level university & engineering/medical entrance exams.',
-          bodyHi:
-            '7 आधुनिक प्रयोगशालाओं में प्रयोगात्मक अध्ययन तथा राष्ट्रीय स्तर की प्रवेश परीक्षाओं के लिए सुव्यवस्थित मार्गदर्शन।',
+          titleEn: 'Attendance in One Tap',
+          titleHi: 'एक टैप में उपस्थिति',
+          subtitleEn: 'Morning bell on teacher phone',
+          subtitleHi: 'शिक्षक के फ़ोन से प्रथम कालांश',
+          bodyEn: 'Teachers tap only absent roll numbers and parents of absent students receive a calm alert.',
+          bodyHi: 'शिक्षक केवल अनुपस्थित अनुक्रमांक चुनते हैं और संबंधित अभिभावकों को सूचना मिलती है।',
         },
         {
           id: 'd2',
           indexLabel: '02',
-          titleEn: 'Instant Parent & Fee Visibility',
-          titleHi: 'तत्काल अभिभावक व फ़ीस पारदर्शिता',
-          subtitleEn: 'WhatsApp, Hindi/English SMS & Printable Receipts',
-          subtitleHi: 'व्हाट्सऐप, द्विभाषी SMS व प्रिंट योग्य रसीद',
-          bodyEn:
-            'Parents view attendance calendars, homework digests, sequential receipts, and published report cards in one tap—backed by automatic SMS/print fallback.',
-          bodyHi:
-            'अभिभावक एक क्लिक में उपस्थिति कैलेंडर, गृहकार्य, फ़ीस रसीद और रिपोर्ट कार्ड देख सकते हैं—साथ ही SMS व प्रिंट विकल्प भी उपलब्ध हैं।',
+          titleEn: 'Fees, Exams & Report Cards',
+          titleHi: 'शुल्क, परीक्षा एवं रिपोर्ट कार्ड',
+          subtitleEn: 'From one organized school office counter',
+          subtitleHi: 'एक सुव्यवस्थित कार्यालय काउंटर से',
+          bodyEn: 'Fee receipts, certificates and half-yearly report cards stay organised in one system.',
+          bodyHi: 'शुल्क रसीद, प्रमाणपत्र और छमाही रिपोर्ट कार्ड एक ही व्यवस्था में तैयार रहते हैं।',
         },
         {
           id: 'd3',
           indexLabel: '03',
-          titleEn: 'New-Age CBSE Electives Matrix',
-          titleHi: 'नए युग के सीबीएसई वैकल्पिक विषय',
-          subtitleEn: 'Law, Business, Mind & Classical Arts',
-          subtitleHi: 'विधि, उद्यमिता, मनोविज्ञान व कला',
-          bodyEn:
-            'Newly introduced electives—Legal Studies, Entrepreneurship, Psychology, Kathak, Dance, and Painting—equip students for law, management, design, and humanities careers.',
-          bodyHi:
-            'लीगल स्टडीज़, उद्यमिता, मनोविज्ञान, कथक, नृत्य एवं चित्रकला जैसे नए विषय विद्यार्थियों को आधुनिक करियर मार्गों के लिए तैयार करते हैं।',
+          titleEn: 'Hindi or English on Any Phone',
+          titleHi: 'हर फ़ोन पर हिन्दी या अंग्रेज़ी',
+          subtitleEn: 'Teachers and parents on their own phones',
+          subtitleHi: 'शिक्षकों व अभिभावकों के फ़ोन पर',
+          bodyEn: 'Parents follow daily attendance, homework, receipts and teacher messages in Hindi or English.',
+          bodyHi: 'अभिभावक हिन्दी या अंग्रेज़ी में दैनिक उपस्थिति, गृहकार्य, रसीद और शिक्षक संदेश देख सकते हैं।',
         },
       ],
     },
     academicsSection: {
-      titleEn: 'STEAM Streams, Electives & Fee Transparency',
-      titleHi: 'STEAM संकाय, नए विषय एवं पारदर्शी शुल्क',
+      titleEn: 'Nursery to Class 12, on one campus',
+      titleHi: 'नर्सरी से कक्षा 12, एक ही परिसर में',
       subtitleEn:
-        'Explore CBSE Senior Secondary streams, our six newly added electives, and full Nursery–Class XII annual fee structure in one structured view.',
+        'An enduring legacy of excellence in education, serving Korba since 2001. CBSE affiliation 3330048. 90 teachers, 62 classrooms, 7 laboratories and a library on one campus. About 1,800 students.',
       subtitleHi:
-        'सीबीएसई संकायों, छह नए वैकल्पिक विषयों और नर्सरी से कक्षा 12 की पारदर्शी वार्षिक शुल्क तालिका देखें।',
-      electivesLeadEn: '6 Newly Added Electives: Legal Studies · Entrepreneurship · Psychology · Kathak · Dance · Painting',
-      electivesLeadHi: '6 नए विषय: लीगल स्टडीज़ · उद्यमिता · मनोविज्ञान · कथक · नृत्य · चित्रकला',
+        'वर्ष 2001 से कोरबा में शिक्षा की निरंतर परंपरा। सीबीएसई संबद्धता 3330048। एक ही परिसर में 90 शिक्षक, 62 कक्षाएँ, 7 प्रयोगशालाएँ, पुस्तकालय और लगभग 1,800 विद्यार्थी।',
+      electivesLeadEn: 'Legal Studies · Entrepreneurship · Psychology · Kathak · Dance · Painting',
+      electivesLeadHi: 'लीगल स्टडीज़ · उद्यमिता · मनोविज्ञान · कथक · नृत्य · चित्रकला',
     },
     admissionsSection: {
-      kickerEn: 'Digital Admissions Desk · Session {SHORT_SESSION} (Nursery – IX & XI)',
-      kickerHi: 'डिजिटल प्रवेश डेस्क · सत्र {SHORT_SESSION} (नर्सरी – IX व XI)',
-      titleEn: 'Enrol Online or Launch Your School Portal',
-      titleHi: 'ऑनलाइन प्रवेश पूछताछ भेजें या पोर्टल खोलें',
+      kickerEn: 'Admissions · Session {SHORT_SESSION}',
+      kickerHi: 'प्रवेश · सत्र {SHORT_SESSION}',
+      titleEn: 'Come and see the lights on',
+      titleHi: 'परिसर पधारें और कक्षाओं की रोशनी देखें',
       subtitleEn:
-        'Every web enquiry routes straight to the I.T.I. Rampur admissions inbox with an instant reference number and office alert.',
+        'Send an enquiry, choose a visit time, and follow your child’s application from your phone.',
       subtitleHi:
-        'प्रत्येक ऑनलाइन आवेदन सीधे आई.टी.आई. रामपुर प्रवेश डेस्क पर तुरंत संदर्भ क्रमांक और सूचना के साथ दर्ज होता है।',
+        'ऑनलाइन पूछताछ भेजें, भ्रमण का समय चुनें और अपने फ़ोन से अपने बच्चे के आवेदन की जानकारी देखें।',
     },
   },
 };
@@ -533,7 +527,14 @@ export function resolveLandingVariantId(rawValue: string | null | undefined): La
   ) {
     return 'campus_in_motion';
   }
-  if (normalized === '3' || normalized === 'digital' || normalized === 'horizon' || normalized === 'steam') {
+  if (
+    normalized === '3' ||
+    normalized === 'digital' ||
+    normalized === 'horizon' ||
+    normalized === 'steam' ||
+    normalized === 'lights' ||
+    normalized === 'school_os'
+  ) {
     return 'horizon_digital_campus';
   }
   if (isValidLandingVariantId(normalized)) return normalized;

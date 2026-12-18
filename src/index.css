@@ -30,6 +30,18 @@
     text-wrap: balance;
   }
 
+  .font-hubot {
+    font-family: 'Hubot Sans', 'Anek Devanagari', system-ui, sans-serif;
+    font-weight: 600;
+    font-stretch: 108%;
+    text-wrap: balance;
+  }
+
+  .font-mona {
+    font-family: 'Mona Sans', 'Anek Devanagari', system-ui, sans-serif;
+    font-variant-numeric: tabular-nums;
+  }
+
   .font-mono-tabular {
     font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
     font-variant-numeric: tabular-nums;

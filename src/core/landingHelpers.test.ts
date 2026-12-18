@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   expandAcademicSessionRange,
+  formatCircularAudience,
   formatEnrollmentBanner,
   getVisibleCarouselTrio,
   validateNewsletterEmail,
@@ -52,4 +53,11 @@ test('expandAcademicSessionRange and formatEnrollmentBanner expand short session
     'Admissions Open 2026 – 2027 · Nursery – Class IX & XI (CBSE Senior Secondary)'
   );
   assert.match(formatEnrollmentBanner('2026-27', 'hi'), /2026 – 2027/);
+});
+
+test('formatCircularAudience maps internal codes into bilingual parent labels', () => {
+  assert.equal(formatCircularAudience('all', 'en'), 'All Families');
+  assert.equal(formatCircularAudience('guardians', 'en'), 'Parents & Guardians');
+  assert.equal(formatCircularAudience('guardians', 'hi'), 'अभिभावकगण');
+  assert.equal(formatCircularAudience('staff', 'en'), 'Faculty & Staff');
 });

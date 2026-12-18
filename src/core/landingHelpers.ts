@@ -75,3 +75,21 @@ export function formatEnrollmentBanner(activeSession: string, language: Language
   }
   return `Admissions Open ${expanded} · Nursery – Class IX & XI (CBSE Senior Secondary)`;
 }
+
+/**
+ * Maps internal circular audience codes ('all', 'guardians', 'staff', 'students')
+ * into parent-friendly bilingual labels.
+ */
+export function formatCircularAudience(audience: string, language: Language): string {
+  const key = audience.trim().toLowerCase();
+  if (language === 'hi') {
+    if (key === 'guardians' || key === 'parents') return 'अभिभावकगण';
+    if (key === 'staff' || key === 'teachers') return 'शिक्षक व स्टाफ़';
+    if (key === 'students') return 'विद्यार्थीगण';
+    return 'सभी अभिभावक एवं छात्र';
+  }
+  if (key === 'guardians' || key === 'parents') return 'Parents & Guardians';
+  if (key === 'staff' || key === 'teachers') return 'Faculty & Staff';
+  if (key === 'students') return 'Students';
+  return 'All Families';
+}

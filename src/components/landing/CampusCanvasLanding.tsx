@@ -26,6 +26,7 @@ import {
 import { AnimatePresence, MotionConfig, motion, useScroll, useTransform } from 'motion/react';
 import heroCampusDioramaImg from '../../assets/images/hero_campus_diorama_alpha.png';
 import mascotOwlScholarImg from '../../assets/images/mascot_owl_scholar_alpha.png';
+import { formatCircularAudience } from '../../core/landingHelpers';
 import { formatVariantCopy, pickVariantText, type LandingVariantSpec } from '../../core/landingVariants';
 import { formatINR } from '../../core/schoolEngine';
 import type { LandingController } from '../../hooks/useLandingController';
@@ -218,13 +219,13 @@ export function CampusCanvasLanding({ controller, spec, store, onEnterWorkspace,
                 >
                   {isHi ? 'अभिभावक पोर्टल' : 'Parent Portal'}
                 </button>
-                <button
-                  type="button"
-                  onClick={() => onEnterWorkspace('dashboard')}
-                  className="py-2.5 px-3 text-xs font-bold text-white bg-[#215568] hover:bg-[#194454] rounded-full min-h-[44px]"
+                <a
+                  href="#admissions"
+                  onClick={() => closeMobileNav()}
+                  className="py-2.5 px-3 text-xs font-bold text-white bg-[#215568] hover:bg-[#194454] rounded-full min-h-[44px] flex items-center justify-center"
                 >
-                  {isHi ? 'स्कूल OS खोलें' : 'Open School OS'}
-                </button>
+                  {isHi ? 'प्रवेश लें' : 'Enroll Now'}
+                </a>
               </div>
             </nav>
           )}
@@ -345,15 +346,6 @@ export function CampusCanvasLanding({ controller, spec, store, onEnterWorkspace,
                       <ShieldCheck className="w-3.5 h-3.5 text-[#1E874B] shrink-0" />
                       <span>{pickVariantText(spec.hero.trustLineEn, spec.hero.trustLineHi, language)}</span>
                     </span>
-                    <button
-                      type="button"
-                      onClick={() => onEnterWorkspace('dashboard')}
-                      className="inline-flex items-center gap-1.5 font-bold text-[#215568] hover:text-[#F25C38] transition-colors whitespace-nowrap shrink-0"
-                    >
-                      <Globe className="w-3.5 h-3.5" />
-                      <span>{isHi ? 'स्कूल स्टाफ़ एवं एडमिन लॉगिन' : 'Staff & Admin Login'}</span>
-                      <ArrowRight className="w-3.5 h-3.5" />
-                    </button>
                   </div>
                 </motion.div>
 
@@ -550,7 +542,7 @@ export function CampusCanvasLanding({ controller, spec, store, onEnterWorkspace,
                           : `Transparent Annual Fee Schedule (${state.config.activeSession}) — Sibling & Foundation Scholarships Available`}
                       </p>
                       <span className="text-[11px] font-semibold text-[#215568]">
-                        {isHi ? 'प्रत्येक भुगतान पर क्रमांकित रसीद' : 'Sequential printed & digital receipt'}
+                        {isHi ? 'पारदर्शी वार्षिक शुल्क विवरण' : 'Transparent annual fee schedule'}
                       </span>
                     </div>
                     <table className="w-full text-left text-xs sm:text-sm">
@@ -947,7 +939,7 @@ export function CampusCanvasLanding({ controller, spec, store, onEnterWorkspace,
                             <div className="flex items-center gap-2">
                               <span className="font-mono-tabular font-semibold">{notice.publishedAt}</span>
                               <span aria-hidden="true">·</span>
-                              <span className="capitalize">{notice.audience}</span>
+                              <span>{formatCircularAudience(notice.audience, language)}</span>
                               <span aria-hidden="true">·</span>
                               <span className={notice.priority === 'emergency' ? 'font-bold text-red-700' : 'font-semibold text-[#215568]'}>
                                 {notice.priority === 'important'

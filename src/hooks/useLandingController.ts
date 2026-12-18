@@ -5,7 +5,6 @@ import curriculumArtsImg from '../assets/images/curriculum_arts_3d_1797186338670
 import curriculumSportsImg from '../assets/images/curriculum_sports_3d_1797186339621.jpg';
 import curriculumSteamImg from '../assets/images/curriculum_steam_3d_1797186339751.jpg';
 import earlyYearsImg from '../assets/images/early_years_activity_1797037942283.jpg';
-import foundationAidImg from '../assets/images/anps_welfare_books_aid_1797484860807.jpg';
 import heritageCampusHeroImg from '../assets/images/sxps_heritage_campus_hero_1797560432341.jpg';
 import heroCampusImg from '../assets/images/anps_nagarda_campus_hero_1797484861724.jpg';
 import libraryMonographImg from '../assets/images/sxps_library_monograph_1797560423765.jpg';
@@ -246,8 +245,8 @@ export function useLandingController({
         imageSrc: campusPlaygroundImg,
         titleEn: '12,909 sq.m. Campus & Outdoor Sports',
         titleHi: '12,909 वर्ग मी. परिसर एवं खेल मैदान',
-        descEn: 'Explore our I.T.I. Rampur campus showcase featuring outdoor sports grounds, green courtyards, and silver-jubilee Ritambhara assemblies.',
-        descHi: 'आई.टी.आई. रामपुर परिसर के खेल मैदान, हरित प्रांगण और रजत जयंती समारोह की वर्चुअल झलक देखें।',
+        descEn: 'Outdoor football and athletics turf, basketball courts, landscaped courtyards, and Ritambhara annual cultural assemblies at I.T.I. Rampur.',
+        descHi: 'आई.टी.आई. रामपुर परिसर के फुटबॉल व खेल मैदान, हरित प्रांगण और ऋतंभरा वार्षिक समारोह की झलक देखें।',
         isVideoTrigger: true,
         galleryIdx: 0,
       },
@@ -287,11 +286,11 @@ export function useLandingController({
       },
       {
         src: steamRoboticsLabImg || classroomImg,
-        title: isHi ? '62 कक्षाएँ एवं 7 आधुनिक प्रयोगशालाएँ' : '62 Classrooms & 7 Specialized Labs',
+        title: isHi ? '7 विज्ञान, रोबोटिक्स एवं कंप्यूटर प्रयोगशालाएँ' : '7 Science, Robotics & Computing Labs',
         caption: isHi
-          ? 'गणित, जीव विज्ञान, वाणिज्य, कला एवं कंप्यूटर साइंस सहित नए सीबीएसई विषयों का अध्ययन।'
-          : 'Maths, Biology, Commerce, Humanities, Computer Science, and newly added CBSE electives.',
-        tag: isHi ? 'शिक्षा' : 'Academics',
+          ? '135 वर्ग मी. प्रयोगात्मक विंग में भौतिकी, रसायन, जीव विज्ञान, कंप्यूटर साइंस व इलेक्ट्रॉनिक्स कार्यशाला।'
+          : '135 sq.m. specialized wing equipped with electronics workbenches, computing terminals, microscopes, and chemistry labs.',
+        tag: isHi ? 'प्रयोगशाला' : 'STEM & AI',
       },
       {
         src: libraryMonographImg || earlyYearsImg,
@@ -302,12 +301,12 @@ export function useLandingController({
         tag: isHi ? 'पुस्तकालय' : 'Library',
       },
       {
-        src: foundationAidImg,
-        title: isHi ? 'कोरबा डेवलपमेंट एजुकेशनल सोसाइटी एवं छात्र सहायता' : 'Korba Development Educational Society Support',
+        src: campusPlaygroundImg,
+        title: isHi ? 'खेल मैदान, एथलेटिक्स एवं सह-पाठ्यक्रम परिसर' : 'Outdoor Athletics & Co-Curricular Grounds',
         caption: isHi
-          ? 'स्थापना वर्ष 2001 से गुणवत्तापूर्ण शिक्षा, छात्रवृत्ति सहयोग और पुस्तक सहायता कार्यक्रम।'
-          : 'Sustaining accessible CBSE education, merit aid, and library resources since 2001.',
-        tag: isHi ? '25वाँ वर्ष' : '25th Year',
+          ? 'आई.टी.आई. रामपुर परिसर में बास्केटबॉल, फुटबॉल, योग एवं अंतर-हाउस खेल प्रशिक्षण।'
+          : 'Structured basketball, football, athletics, and wellness sessions across our 12,909 sq.m. Korba campus.',
+        tag: isHi ? 'खेल व स्वास्थ्य' : 'Athletics',
       },
     ],
     [isHi]

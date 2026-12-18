@@ -21,6 +21,8 @@ import {
 import { MotionConfig, motion, useMotionValueEvent, useScroll } from 'motion/react';
 import heritageCampusHeroImg from '../../assets/images/sxps_heritage_campus_hero_1797560432341.jpg';
 import libraryMonographImg from '../../assets/images/sxps_library_monograph_1797560423765.jpg';
+import steamRoboticsLabImg from '../../assets/images/sxps_steam_robotics_lab_1797560425993.jpg';
+import { formatCircularAudience } from '../../core/landingHelpers';
 import { formatVariantCopy, pickVariantText, type LandingVariantSpec } from '../../core/landingVariants';
 import { formatINR } from '../../core/schoolEngine';
 import type { LandingController } from '../../hooks/useLandingController';
@@ -139,7 +141,7 @@ function ActivitySegmentVideo({
       onTimeUpdate={handleTimeUpdate}
       onError={() => setHasError(true)}
       aria-label={ariaLabel}
-      className={className}
+      className={`scale-[1.06] origin-center ${className}`}
     />
   );
 }
@@ -268,19 +270,30 @@ export function CampusInMotionLanding({ controller, spec, store, onEnterWorkspac
           ? 'चरण 03 · संकेतक परिणाम'
           : 'Step 03 · Indicator Equilibrium';
 
-  // Section 4: Campus Sports Grounds & Creative Wings (#campus-life)
+  // Section 4: Campus Innovation Wings, Grounds & Creative Studios (#campus-life)
   const campusWings = [
     {
+      id: 'robotics',
+      nameEn: 'Robotics, Computing & STEM Labs',
+      nameHi: 'रोबोटिक्स, कंप्यूटर एवं STEM लैब',
+      type: 'image' as const,
+      imageSrc: steamRoboticsLabImg,
+      noteEn: 'Electronics workbenches, oscilloscopes, microcontroller kits, and multi-station computer & AI labs within our 135 sq.m. practical wing.',
+      noteHi: '135 वर्ग मी. प्रयोगात्मक विंग में इलेक्ट्रॉनिक्स कार्यशाला, ऑसिलोस्कोप, रोबोटिक्स किट व कंप्यूटर लैब।',
+      statEn: '7 Specialized Labs · Physics, Chem, Bio & CS',
+      statHi: '7 विशेष प्रयोगशालाएँ · विज्ञान व कंप्यूटर',
+    },
+    {
       id: 'football',
-      nameEn: 'Football & Athletics Ground',
-      nameHi: 'फुटबॉल एवं एथलेटिक्स मैदान',
+      nameEn: 'Football Turf & Track Athletics',
+      nameHi: 'फुटबॉल मैदान एवं एथलेटिक्स',
       type: 'video' as const,
       start: 10.6,
       end: 14.3,
-      noteEn: 'Inter-house football leagues, sprint tracks, and morning physical drills on our open I.T.I. Rampur turf.',
+      noteEn: 'Inter-house football leagues, sprint conditioning, and morning fitness drills across our open I.T.I. Rampur athletic grounds.',
       noteHi: 'आई.टी.आई. रामपुर के खुले मैदान में इंटर-हाउस फुटबॉल, दौड़ और प्रातःकालीन शारीरिक प्रशिक्षण।',
-      statEn: 'Nursery – Class XII · Daily Games Periods',
-      statHi: 'नर्सरी – कक्षा XII · नियमित खेल कालांश',
+      statEn: 'Inter-House Leagues · Track & Field',
+      statHi: 'इंटर-हाउस लीग · एथलेटिक्स प्रशिक्षण',
     },
     {
       id: 'basketball',
@@ -289,47 +302,35 @@ export function CampusInMotionLanding({ controller, spec, store, onEnterWorkspac
       type: 'video' as const,
       start: 0.2,
       end: 4.2,
-      noteEn: 'Dedicated basketball hardcourt for footwork drills, posture coaching, and CBSE cluster tournaments.',
+      noteEn: 'Dedicated basketball hardcourt for agility training, team strategy, and CBSE cluster athletics.',
       noteHi: 'बास्केटबॉल अभ्यास, टीम तालमेल और सीबीएसई क्लस्टर प्रतियोगिताओं के लिए समर्पित कोर्ट।',
-      statEn: 'Senior & Middle Squads · Outdoor Court',
+      statEn: 'Junior & Senior Squads · Hardcourt',
       statHi: 'जूनियर एवं सीनियर टीम · आउटडोर कोर्ट',
     },
     {
-      id: 'science',
-      nameEn: '7 Science & Computer Labs',
-      nameHi: '7 विज्ञान एवं कंप्यूटर प्रयोगशालाएँ',
-      type: 'video' as const,
-      start: 4.7,
-      end: 9.7,
-      noteEn: '135 sq.m. dedicated laboratory block covering Physics, Chemistry, Biology, and Computer Science with safety equipment.',
-      noteHi: 'भौतिकी, रसायन, जीव विज्ञान और कंप्यूटर साइंस के लिए 135 वर्ग मी. की 7 सुरक्षित प्रयोगशालाएँ।',
-      statEn: '7 Laboratories · 135 sq.m. Block',
-      statHi: '7 प्रयोगशालाएँ · 135 वर्ग मी. ब्लॉक',
-    },
-    {
       id: 'arts',
-      nameEn: 'Kathak, Fine Arts & Library',
-      nameHi: 'कथक, ललित कला एवं पुस्तकालय',
+      nameEn: '260 sq.m. Library & Kathak Studio',
+      nameHi: '260 वर्ग मी. पुस्तकालय एवं कथक स्टूडियो',
       type: 'image' as const,
       imageSrc: libraryMonographImg,
-      noteEn: 'Kathak, Dance, Painting, Legal Studies, and Psychology paired with our 260 sq.m. library and Ritambhara cultural stage.',
+      noteEn: 'Quiet academic reading tables paired with Aesthetika student editorial desk, Kathak, Dance, Painting, Legal Studies, and Psychology.',
       noteHi: 'कथक, नृत्य, चित्रकला, लीगल स्टडीज़ व मनोविज्ञान के साथ 260 वर्ग मी. पुस्तकालय और ऋतंभरा मंच।',
-      statEn: '260 sq.m. Library · Aesthetika Studio',
-      statHi: '260 वर्ग मी. पुस्तकालय · एस्थेटिका स्टूडियो',
+      statEn: '260 sq.m. Library · Aesthetika Press',
+      statHi: '260 वर्ग मी. पुस्तकालय · एस्थेटिका प्रकाशन',
     },
     {
       id: 'campus',
-      nameEn: '62 Classrooms & Korba Campus',
-      nameHi: '62 कक्षाएँ एवं कोरबा परिसर',
+      nameEn: '62 Classrooms & Connected Campus',
+      nameHi: '62 कक्षाएँ एवं कनेक्टेड परिसर',
       type: 'image' as const,
       imageSrc: heritageCampusHeroImg,
-      noteEn: '12,909 sq.m. (~3.19-acre) campus in Ward 26/32 with 62 ventilated classrooms, campus internet, and clean sanitation blocks.',
-      noteHi: 'वार्ड 26/32 में 12,909 वर्ग मी. परिसर, 62 हवादार कक्षाएँ, इंटरनेट सुविधा और स्वच्छ शौचालय परिसर।',
+      noteEn: '12,909 sq.m. landscaped I.T.I. Rampur campus featuring 62 internet-enabled classrooms, campus fiber network, and safe student transit support.',
+      noteHi: 'आई.टी.आई. रामपुर में 12,909 वर्ग मी. हरित परिसर, 62 इंटरनेट-सक्षम कक्षाएँ व डिजिटल अभिभावक जुड़ाव।',
       statEn: '12,909 sq.m. · 62 Classrooms · Est. 2001',
       statHi: '12,909 वर्ग मी. · 62 कक्षाएँ · स्था. 2001',
     },
   ];
-  const [selectedWingId, setSelectedWingId] = useState<string>('football');
+  const [selectedWingId, setSelectedWingId] = useState<string>('robotics');
   const activeWing = campusWings.find((w) => w.id === selectedWingId) ?? campusWings[0];
 
   const primaryNavLinks = [
@@ -438,22 +439,23 @@ export function CampusInMotionLanding({ controller, spec, store, onEnterWorkspac
                   type="button"
                   onClick={() => {
                     closeMobileNav();
-                    onEnterWorkspace('attendance');
+                    onEnterWorkspace('parent_portal');
                   }}
                   className="py-2.5 px-3 text-xs font-bold text-[#0E2F26] border border-[#C9C5B5] bg-white rounded-md min-h-[44px]"
                 >
-                  {isHi ? 'शिक्षक डेस्क' : 'Teacher Desk'}
+                  {isHi ? 'अभिभावक पोर्टल' : 'Parent Portal'}
                 </button>
-                <button
-                  type="button"
-                  onClick={() => {
+                <a
+                  href="#admissions"
+                  onClick={(e) => {
+                    e.preventDefault();
                     closeMobileNav();
-                    onEnterWorkspace('dashboard');
+                    scrollToAnchor('#admissions');
                   }}
-                  className="py-2.5 px-3 text-xs font-bold text-[#F5F4EE] bg-[#0E2F26] rounded-md min-h-[44px]"
+                  className="py-2.5 px-3 text-xs font-bold text-[#F5F4EE] bg-[#0E2F26] rounded-md min-h-[44px] flex items-center justify-center"
                 >
-                  {isHi ? 'एडमिन स्कूल OS' : 'School Admin'}
-                </button>
+                  {isHi ? 'प्रवेश 2026-27' : `Admissions ${session}`}
+                </a>
               </div>
             </nav>
           )}
@@ -591,10 +593,10 @@ export function CampusInMotionLanding({ controller, spec, store, onEnterWorkspac
           </section>
 
           {/* 2. SCROLL-DRIVEN SCIENCE & 7 STEAM LABORATORIES (#activities) */}
-          <section ref={labSectionRef} id="activities" className="border-b border-[#DCDAD0] bg-[#0E2F26] text-[#F5F4EE]">
+          <section ref={labSectionRef} id="activities" className="scroll-mt-[84px] border-b border-[#DCDAD0] bg-[#0E2F26] text-[#F5F4EE]">
             <div className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 py-14 lg:py-16">
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-stretch">
-                {/* Left 7 Cols: Scroll-Synchronized Chemistry Practical Frame */}
+                {/* Left 7 Cols: Chemistry Practical Frame */}
                 <div className="lg:col-span-7 flex flex-col">
                   <div className="relative flex-1 min-h-[280px] sm:min-h-[400px] rounded-xl overflow-hidden border border-[#245245] bg-[#081E18]">
                     <ActivitySegmentVideo
@@ -605,8 +607,12 @@ export function CampusInMotionLanding({ controller, spec, store, onEnterWorkspac
                       ariaLabel="Students conducting chemistry indicator experiment in the St. Xavier's Korba laboratory"
                       className="w-full h-full lg:h-full object-cover"
                     />
-                    <div className="absolute top-4 left-4 bg-[#F5F4EE]/95 text-[#0E2F26] px-3 py-1.5 rounded-md text-xs font-bold shadow-sm flex items-center gap-2">
-                      <FlaskConical className="w-3.5 h-3.5 text-[#0E2F26]" />
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-black/80 via-black/35 to-transparent"
+                    />
+                    <div className="absolute bottom-4 left-4 text-xs font-semibold text-[#F5F4EE] flex items-center gap-2">
+                      <FlaskConical className="w-3.5 h-3.5 text-[#F2B441]" />
                       <span>{reactionStageLabel}</span>
                     </div>
                   </div>
@@ -627,10 +633,10 @@ export function CampusInMotionLanding({ controller, spec, store, onEnterWorkspac
                         : 'Inside our seven dedicated Physics, Chemistry, Biology, and Computer labs, learners move beyond textbooks to observe chemical reactions, test hypotheses, and solve real-world problems.'}
                     </p>
 
-                    {/* Clean Experiment Observation Stage Controls */}
+                    {/* Science Experiment Stage Controls */}
                     <div className="pt-2 space-y-3">
                       <label htmlFor="lab-pour-slider" className="block text-xs font-semibold text-[#B5C6C0]">
-                        {isHi ? 'रासायनिक अभिक्रिया चरण देखें:' : 'Inspect reaction progression:'}
+                        {isHi ? 'प्रयोगशाला अभिक्रिया चरण:' : 'Chemistry practical · Acid–base reaction stage:'}
                       </label>
                       <input
                         id="lab-pour-slider"
@@ -646,9 +652,9 @@ export function CampusInMotionLanding({ controller, spec, store, onEnterWorkspac
                       />
                       <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold">
                         {[
-                          { label: isHi ? 'प्रारंभ' : 'Step 1 · Prep', value: 10 },
-                          { label: isHi ? 'मिश्रण' : 'Step 2 · Titration', value: 50 },
-                          { label: isHi ? 'परिणाम' : 'Step 3 · Change', value: 92 },
+                          { label: isHi ? '01. तैयारी' : '01. Prep', value: 10 },
+                          { label: isHi ? '02. अनुमापन' : '02. Titration', value: 50 },
+                          { label: isHi ? '03. रंग परिवर्तन' : '03. Equilibrium', value: 92 },
                         ].map((stage) => (
                           <button
                             key={stage.value}
@@ -702,7 +708,7 @@ export function CampusInMotionLanding({ controller, spec, store, onEnterWorkspac
           </section>
 
           {/* 3. ACADEMIC DIRECTORY: STREAMS, 6 NEW CBSE SUBJECTS, AESTHETIKA & EXPANDABLE FEES (#academics) */}
-          <section id="academics" className="border-b border-[#DCDAD0] bg-white py-14 lg:py-16">
+          <section id="academics" className="scroll-mt-[84px] border-b border-[#DCDAD0] bg-white py-14 lg:py-16">
             <div className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
               <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
                 <div className="space-y-1.5 max-w-2xl">
@@ -730,7 +736,7 @@ export function CampusInMotionLanding({ controller, spec, store, onEnterWorkspac
                         : 'Hide Fee Schedule'
                       : isHi
                         ? `सत्र ${session} शुल्क तालिका देखें`
-                        : `Inspect ${session} Fee Structure`}
+                        : `View ${session} Fee Structure`}
                   </span>
                 </button>
               </div>
@@ -847,22 +853,22 @@ export function CampusInMotionLanding({ controller, spec, store, onEnterWorkspac
             </div>
           </section>
 
-          {/* 4. INTERACTIVE CAMPUS GROUNDS, SPORTS & INFRASTRUCTURE (#campus-life) */}
-          <section id="campus-life" className="border-b border-[#DCDAD0] bg-[#F5F4EE] py-14 lg:py-16">
+          {/* 4. FUTURE-READY CAMPUS WINGS, SPORTS GROUNDS & REGIONAL TECH ADVANTAGE (#campus-life) */}
+          <section id="campus-life" className="scroll-mt-[84px] border-b border-[#DCDAD0] bg-[#F5F4EE] py-14 lg:py-16">
             <div className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-stretch">
                 <div className="lg:col-span-5 flex flex-col justify-between space-y-6">
                   <div className="space-y-3">
                     <p className="text-xs uppercase tracking-wider font-bold text-[#0E2F26]">
-                      {isHi ? '12,909 वर्ग मी. परिसर · आई.टी.आई. रामपुर, कोरबा' : 'Sports, Grounds & Creative Studios'}
+                      {isHi ? '12,909 वर्ग मी. स्मार्ट परिसर · आई.टी.आई. रामपुर, कोरबा' : 'Connected Campus · Robotics, Sports & Arts'}
                     </p>
                     <h2 className="font-athletic text-4xl sm:text-5xl font-bold tracking-tight text-[#0E2F26] leading-[0.98]">
-                      {isHi ? 'खेल मैदान, प्रयोगशाला व कला प्रांगण' : 'Life across every ground and studio'}
+                      {isHi ? 'कोरबा का आधुनिकतम शैक्षणिक प्रांगण' : 'Built for tomorrow across every wing'}
                     </h2>
                     <p className="text-sm text-[#455F56] leading-relaxed">
                       {isHi
-                        ? 'किसी भी परिसर क्षेत्र को चुनकर हमारे खेल मैदान, विज्ञान प्रयोगशालाएँ, कथक व चित्रकला विंग और 62 कक्षाओं की सुविधाएँ देखें।'
-                        : 'Select a campus facility to inspect our sports pitches, hardcourts, science laboratories, Kathak and art studios, and classroom blocks.'}
+                        ? '62 इंटरनेट-सक्षम कक्षाएँ, रोबोटिक्स व कंप्यूटर सहित 7 प्रयोगशालाएँ, 260 वर्ग मी. पुस्तकालय, कथक-कला स्टूडियो और इंटर-हाउस खेल मैदान।'
+                        : '62 internet-enabled classrooms, 7 STEM and robotics laboratories, our 260 sq.m. reading library, classical arts studios, and full outdoor athletic grounds at I.T.I. Rampur.'}
                     </p>
                   </div>
 
@@ -896,7 +902,7 @@ export function CampusInMotionLanding({ controller, spec, store, onEnterWorkspac
                     transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
                     className="flex-1 rounded-xl overflow-hidden border border-[#DCDAD0] bg-white flex flex-col"
                   >
-                    <div className="relative flex-1 min-h-[280px] sm:min-h-[380px] bg-[#0E2F26]">
+                    <div className="relative flex-1 min-h-[280px] sm:min-h-[380px] bg-[#0E2F26] overflow-hidden">
                       {activeWing.type === 'video' ? (
                         <ActivitySegmentVideo
                           key={activeWing.id}
@@ -931,7 +937,7 @@ export function CampusInMotionLanding({ controller, spec, store, onEnterWorkspac
                           className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-[#0E2F26] bg-[#F5F4EE] hover:bg-[#E7E4D8] border border-[#C9C5B5] rounded transition-colors whitespace-nowrap"
                         >
                           <Images className="w-3.5 h-3.5" />
-                          <span>{isHi ? 'फ़ोटो गैलरी (4)' : 'Photo Gallery (4)'}</span>
+                          <span>{isHi ? 'परिसर गैलरी (4)' : 'Campus Gallery (4)'}</span>
                         </button>
                       </div>
                     </div>
@@ -939,28 +945,28 @@ export function CampusInMotionLanding({ controller, spec, store, onEnterWorkspac
                 </div>
               </div>
 
-              {/* Mandatory Infrastructure Disclosure Row */}
-              <dl className="grid grid-cols-2 lg:grid-cols-4 border border-[#DCDAD0] bg-white divide-y lg:divide-y-0 lg:divide-x divide-[#DCDAD0] rounded-lg">
+              {/* Flagship Regional Campus Infrastructure Row */}
+              <dl className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 border border-[#DCDAD0] bg-white divide-y sm:divide-y-0 sm:divide-x divide-[#DCDAD0] rounded-lg">
                 {[
                   {
-                    label: isHi ? 'परिसर क्षेत्रफल (CBSE)' : 'Disclosed Campus Area',
+                    label: isHi ? 'कनेक्टेड परिसर (CBSE)' : 'Connected Campus',
                     val: '12,909 sq.m.',
-                    sub: isHi ? 'लगभग 3.19 एकड़ · I.T.I. रामपुर' : 'I.T.I. Rampur, Korba 495677',
+                    sub: isHi ? '62 कक्षाएँ · फाइबर इंटरनेट (I.T.I. रामपुर)' : '62 Classrooms · Campus Internet',
                   },
                   {
-                    label: isHi ? 'शिक्षण कक्ष एवं पुस्तकालय' : 'Classrooms & Library',
-                    val: isHi ? '62 कक्ष · 260 m²' : '62 Rooms · 260 m²',
-                    sub: isHi ? 'इंटरनेट युक्त कक्षाएँ व पठन कक्ष' : '260 sq.m. Library & Internet',
+                    label: isHi ? 'रोबोटिक्स, विज्ञान व AI' : 'Robotics & Science Wing',
+                    val: isHi ? '7 प्रयोगशालाएँ (135 m²)' : '7 Labs (135 sq.m.)',
+                    sub: isHi ? 'भौतिकी, रसायन, बायो, इलेक्ट्रॉनिक्स व CS' : 'Physics, Chem, Bio, Robotics & CS',
                   },
                   {
-                    label: isHi ? 'विज्ञान व कंप्यूटर लैब' : 'Practical Wing',
-                    val: isHi ? '7 प्रयोगशालाएँ' : '7 Labs (135 sq.m.)',
-                    sub: isHi ? 'भौतिकी, रसायन, बायो व CS' : 'Physics, Chem, Bio & Computers',
+                    label: isHi ? 'पुस्तकालय व प्रकाशन' : 'Library & Publication',
+                    val: isHi ? '260 वर्ग मी. पुस्तकालय' : '260 sq.m. Library',
+                    sub: isHi ? 'एस्थेटिका ई-पत्रिका (अंक 9 एवं 10)' : 'Research Archive & Aesthetika Press',
                   },
                   {
-                    label: isHi ? 'स्वच्छता व CWSN सुविधा' : 'Campus Sanitation',
-                    val: '10 + 10 + 1',
-                    sub: isHi ? '10 बालिका, 10 बालक, 1 CWSN शौचालय' : "10 Girls' · 10 Boys' · 1 CWSN",
+                    label: isHi ? 'अभिभावक संवाद सुविधा' : 'Bilingual Parent Connect',
+                    val: isHi ? 'हिन्दी एवं अंग्रेज़ी' : 'Hindi & English Updates',
+                    sub: isHi ? 'लाइव पोर्टल, SMS व आधिकारिक परिपत्र' : 'Parent Portal, SMS & Circulars',
                   },
                 ].map((item) => (
                   <div key={item.label} className="px-5 py-4 space-y-1">
@@ -970,11 +976,73 @@ export function CampusInMotionLanding({ controller, spec, store, onEnterWorkspac
                   </div>
                 ))}
               </dl>
+
+              {/* Regional Technology & Academic Leadership Matrix */}
+              <div className="rounded-xl border border-[#245245] bg-[#0E2F26] text-[#F5F4EE] p-6 sm:p-8 space-y-6">
+                <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-[#245245] pb-5">
+                  <div className="space-y-1.5 max-w-2xl">
+                    <p className="text-xs uppercase tracking-wider font-bold text-[#F2B441]">
+                      {isHi ? 'क्षेत्रीय आधुनिकता एवं डिजिटल मानक · कोरबा' : 'Why Families Choose St. Xavier’s Korba'}
+                    </p>
+                    <h3 className="font-athletic text-2xl sm:text-3xl font-bold text-white">
+                      {isHi
+                        ? 'डिजिटल स्कूल सिस्टम, आधुनिक प्रयोगशालाएँ एवं प्रतियोगी शिक्षा एक साथ'
+                        : 'Regional Benchmark in Connected Learning & STEM Readiness'}
+                    </h3>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => onEnterWorkspace('parent_portal')}
+                    className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-bold text-[#0E2F26] bg-[#F2B441] hover:bg-[#E2A12A] rounded-md transition-colors whitespace-nowrap shrink-0 min-h-[40px]"
+                  >
+                    <span>{isHi ? 'डिजिटल अभिभावक पोर्टल देखें' : 'Experience Parent Portal'}</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                  {[
+                    {
+                      idx: '01.',
+                      titleEn: 'Electronics, Computing & STEM Labs',
+                      titleHi: 'इलेक्ट्रॉनिक्स, कोडिंग व प्रयोगात्मक विज्ञान',
+                      bodyEn:
+                        'Multi-station computer labs, electronics workbenches, and dedicated Physics, Chemistry, and Biology facilities move learners from theory to live experimentation.',
+                      bodyHi:
+                        'भौतिकी, रसायन व बायो के साथ कंप्यूटर व इलेक्ट्रॉनिक्स प्रयोगशालाएँ विद्यार्थियों को सीधे प्रयोगात्मक कौशल से जोड़ती हैं।',
+                    },
+                    {
+                      idx: '02.',
+                      titleEn: 'Bilingual Parent Portal & Circulars',
+                      titleHi: 'द्विभाषी अभिभावक पोर्टल व परिपत्र',
+                      bodyEn:
+                        'Homework updates, academic calendars, cultural notices, and automatic Hindi/English SMS support keep every Korba household connected.',
+                      bodyHi:
+                        'गृहकार्य, परीक्षा कैलेंडर, सांस्कृतिक सूचनाएँ और हिन्दी-अंग्रेज़ी SMS सुविधा हर परिवार को विद्यालय से जोड़े रखती है।',
+                    },
+                    {
+                      idx: '03.',
+                      titleEn: 'JEE / NEET Track + 6 New Electives',
+                      titleHi: 'राष्ट्रीय परीक्षा तैयारी + 6 नए सीबीएसई विषय',
+                      bodyEn:
+                        'Core PCM, PCB, Commerce & Humanities integrated with Olympiad/CUET foundation plus Legal Studies, Entrepreneurship, Psychology, Kathak, Dance & Painting.',
+                      bodyHi:
+                        'गणित, बायो, वाणिज्य व कला संकाय के साथ लीगल स्टडीज़, उद्यमिता, मनोविज्ञान, कथक, नृत्य व चित्रकला का संपूर्ण संयोजन।',
+                    },
+                  ].map((edge) => (
+                    <div key={edge.idx} className="space-y-2">
+                      <p className="font-mono-tabular text-xs font-bold text-[#F2B441]">{edge.idx}</p>
+                      <h4 className="font-athletic text-xl font-bold text-white">{isHi ? edge.titleHi : edge.titleEn}</h4>
+                      <p className="text-xs sm:text-sm text-[#D3DDD9] leading-relaxed">{isHi ? edge.bodyHi : edge.bodyEn}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
             </div>
           </section>
 
           {/* 5. GOVERNANCE, LEADERSHIP, FOUNDER REMEMBRANCE & UPCOMING CIRCULARS (#about / #events) */}
-          <section id="about" className="border-b border-[#DCDAD0] bg-white py-14 lg:py-16">
+          <section id="about" className="scroll-mt-[84px] border-b border-[#DCDAD0] bg-white py-14 lg:py-16">
             <div className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
                 <div className="lg:col-span-6 space-y-4">
@@ -1042,7 +1110,7 @@ export function CampusInMotionLanding({ controller, spec, store, onEnterWorkspac
                       <article key={notice.id} className="p-4 rounded-lg bg-[#F5F4EE] border border-[#DCDAD0] space-y-1.5">
                         <div className="flex items-center justify-between gap-2 text-xs text-[#526961]">
                           <span className="font-mono-tabular">
-                            {notice.publishedAt} · {notice.audience}
+                            {notice.publishedAt} · {formatCircularAudience(notice.audience, language)}
                           </span>
                           <button
                             type="button"
