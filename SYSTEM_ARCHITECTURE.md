@@ -1,4 +1,4 @@
-# System Architecture — Aarav National Public School OS
+# System Architecture — St. Xavier's Public School, Korba OS
 
 ## High-Level Topology
 ```
@@ -14,7 +14,7 @@
 ```
 
 ## Key Architectural Principles
-1. **Single Authoritative Student Identity**: Each admitted student receives one permanent `studentId` (`ANPS-YYYY-NNNN`) carried across academic sessions and promotions.
+1. **Single Authoritative Student Identity**: Each admitted student receives one permanent `studentId` (`SXPS-YYYY-NNNN`) carried across academic sessions and promotions.
 2. **Offline-Resilient Rural Operations**: Attendance records and drafts can be saved locally when connectivity drops and synced with deterministic keys (`studentId_date`) to prevent duplicates.
 3. **Immutable Financial & Audit Ledger**: Fee payments and audit logs are strictly append-only. Financial corrections create reversal/adjustment entries referencing the original receipt number.
 4. **Guardian-First Accessibility**: Guardians are classified across three tiers (App/Smartphone, WhatsApp/Basic Phone, Non-Digital/SMS-Call-Print) so zero families are excluded by internet access or literacy.

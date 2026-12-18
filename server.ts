@@ -7,6 +7,13 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { GoogleGenAI } from '@google/genai';
 
+import {
+  resolvePortalLinkSecret,
+  signPortalDocumentToken,
+  verifyMetaWebhookSignature,
+  verifyPortalDocumentToken,
+} from './src/core/serverSecurity';
+
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
@@ -25,18 +32,11 @@ try {
   // ignore
 }
 
-// Server-only HMAC signing secret for time-limited parent portal document links
-const PORTAL_LINK_SIGNING_KEY =
-  process.env.PORTAL_LINK_SECRET ||
-  crypto
-    .createHash('sha256')
-    .update(process.env.GEMINI_API_KEY || firebaseProjectId || 'sxps-korba-portal-link-key')
-    .digest('hex');
+// Server-only HMAC signing secret for time-limited parent portal document links (strictly required)
+const PORTAL_LINK_SIGNING_KEY = resolvePortalLinkSecret(process.env.PORTAL_LINK_SECRET);
 
 function signPortalToken(payload: { docType: string; docId: string; guardianId: string; exp: number }): string {
-  const encoded = Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url');
-  const sig = crypto.createHmac('sha256', PORTAL_LINK_SIGNING_KEY).update(encoded).digest('base64url');
-  return `${encoded}.${sig}`;
+  return signPortalDocumentToken(PORTAL_LINK_SIGNING_KEY, payload);
 }
 
 export function verifyPortalToken(token: string): {
@@ -44,29 +44,7 @@ export function verifyPortalToken(token: string): {
   payload?: { docType: string; docId: string; guardianId: string; exp: number };
   reason?: string;
 } {
-  const parts = token.split('.');
-  if (parts.length !== 2) return { valid: false, reason: 'Malformed token.' };
-  const [encoded, providedSig] = parts;
-  const expectedSig = crypto.createHmac('sha256', PORTAL_LINK_SIGNING_KEY).update(encoded).digest('base64url');
-  const a = Buffer.from(providedSig);
-  const b = Buffer.from(expectedSig);
-  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
-    return { valid: false, reason: 'Invalid signature.' };
-  }
-  try {
-    const parsed = JSON.parse(Buffer.from(encoded, 'base64url').toString('utf8')) as {
-      docType: string;
-      docId: string;
-      guardianId: string;
-      exp: number;
-    };
-    if (!parsed.exp || Date.now() > parsed.exp) {
-      return { valid: false, reason: 'Link has expired.' };
-    }
-    return { valid: true, payload: parsed };
-  } catch {
-    return { valid: false, reason: 'Corrupted payload.' };
-  }
+  return verifyPortalDocumentToken(PORTAL_LINK_SIGNING_KEY, token);
 }
 
 // --- Firebase ID Token RS256 Verification (C3) ---
@@ -234,10 +212,21 @@ const ALLOWED_AI_ROLES = new Set([
   'office_staff',
 ]);
 
+interface RawBodyRequest extends Request {
+  rawBody?: Buffer;
+}
+
 async function createServer() {
   const app = express();
   app.disable('x-powered-by');
-  app.use(express.json({ limit: '512kb' }));
+  app.use(
+    express.json({
+      limit: '512kb',
+      verify: (req, _res, buf) => {
+        (req as RawBodyRequest).rawBody = Buffer.from(buf);
+      },
+    })
+  );
 
   app.get('/api/health', (_req, res) => {
     res.json({
@@ -588,7 +577,7 @@ async function createServer() {
       return;
     }
     const { docType, docId, guardianId, ttlHours = 72 } = req.body ?? {};
-    const allowedDocTypes = new Set(['fee_receipt', 'report_card', 'notice', 'portal']);
+    const allowedDocTypes = new Set(['fee_receipt', 'report_card', 'notice', 'portal', 'onboarding']);
     if (
       typeof docType !== 'string' ||
       !allowedDocTypes.has(docType) ||
@@ -645,15 +634,20 @@ async function createServer() {
     res.status(403).json({ error: 'Webhook verification failed.' });
   });
 
-  app.post('/api/whatsapp/webhook', (req, res) => {
+  app.post('/api/whatsapp/webhook', (req: RawBodyRequest, res) => {
     const appSecret = process.env.WHATSAPP_APP_SECRET;
+    if (isProd && !appSecret) {
+      res.status(503).json({ error: 'WHATSAPP_APP_SECRET must be configured before receiving live webhook events.' });
+      return;
+    }
     if (appSecret) {
-      const sigHeader = req.header('x-hub-signature-256') || '';
-      const computed = `sha256=${crypto.createHmac('sha256', appSecret).update(JSON.stringify(req.body ?? {})).digest('hex')}`;
-      const a = Buffer.from(sigHeader);
-      const b = Buffer.from(computed);
-      if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
-        res.status(401).json({ error: 'Invalid Meta webhook signature.' });
+      const check = verifyMetaWebhookSignature({
+        rawBody: req.rawBody,
+        signatureHeader: req.header('x-hub-signature-256'),
+        appSecret,
+      });
+      if (!check.ok) {
+        res.status(401).json({ error: check.reason || 'Invalid Meta webhook signature.' });
         return;
       }
     }

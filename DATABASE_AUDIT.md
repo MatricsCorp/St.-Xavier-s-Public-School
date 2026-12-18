@@ -2,14 +2,14 @@
 
 ## Authoritative Data Store
 - **Engine**: Firebase Firestore Enterprise Edition (`firebase-blueprint.json` + hardened `firestore.rules`).
-- **Offline Continuity**: Client-side structured offline draft queue (`localStorage` synced with deterministic document keys when online).
+- **Offline Continuity**: Client-side structured offline draft queue (`localStorage` synced with deterministic document keys when online and cleared automatically on sign-out).
 
 ## Core Collections & Relational Integrity
 | Collection | Document Key Strategy | Key Relationships | Mutability Policy |
 | :--- | :--- | :--- | :--- |
 | `/config/{configId}` | `main` | Institutional settings & unverified flags | Leadership update only; no delete |
 | `/users/{userId}` | Firebase Auth `uid` | `role`, `assignedClasses`, `linkedStudentIds` | Super Admin manages roles; self updates language/name only |
-| `/students/{studentId}` | `ANPS-YYYY-NNNN` | Permanent identity, `guardianUid`, lifecycle history | Leadership creates/promotes; Guardian updates comm prefs only |
+| `/students/{studentId}` | `SXPS-YYYY-NNNN` | Permanent identity, `guardianUid`, lifecycle history | Leadership creates/promotes; Guardian updates comm prefs only |
 | `/attendance/{recordId}` | `{studentId}_{YYYY-MM-DD}` | References `/students/{studentId}` | Deterministic key blocks duplicates; corrections require Leadership |
 | `/fee_transactions/{txId}` | `RCP-YYYY-NNNN` | References `/students/{studentId}` | **Strictly Immutable** (no update/delete; reversals create new entry) |
 | `/exam_results/{resultId}` | `{examId}_{studentId}` | References `/students/{studentId}` | Terminal lock once `published`; Guardians see `published` only |

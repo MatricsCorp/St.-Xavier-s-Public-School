@@ -11,7 +11,7 @@ import type { PrintablePayload } from './PrintableDocumentModal';
 
 interface Props {
   store: SchoolStore;
-  onEnterWorkspace: (section?: NavSection) => void;
+  onEnterWorkspace: (section?: NavSection, subTab?: string) => void;
   onPrint: (doc: PrintablePayload) => void;
   activeOverlay?: AppOverlayId | null;
   onOpenOverlay?: (overlay: AppOverlayId) => void;
@@ -47,6 +47,7 @@ export function LandingPageView({
     setLightboxIndex,
     galleryItems,
     scrollToAnchor,
+    factCheckSummary,
   } = controller;
 
   return (
@@ -56,6 +57,9 @@ export function LandingPageView({
         language={language}
         onSelectVariant={setVariantId}
         onToggleLanguage={() => setLanguage(isHi ? 'en' : 'hi')}
+        factCheckConfirmed={factCheckSummary.confirmedCount}
+        factCheckTotal={factCheckSummary.total}
+        onOpenFactCheck={() => onEnterWorkspace('ai_settings', 'settings')}
       />
 
       {variantId === 'campus_in_motion' ? (

@@ -1,11 +1,22 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { onAuthStateChanged, type User } from 'firebase/auth';
+import {
+  clearSchoolBrowserStorage,
+  SCHOOL_AUTO_BATCH_GUARD_KEY,
+  SCHOOL_OFFLINE_QUEUE_KEY,
+  SCHOOL_STORAGE_KEY,
+} from '../core/sessionStorageHygiene';
 import {
   getCurrentHHMMIST,
   getNowISTIso,
   getTodayIST,
 } from '../core/dateUtils';
 import { MANUAL_SHARE_DELIVERY_DISCLAIMER } from '../core/manualShareEngine';
+import {
+  maskPhoneNumber,
+  matchStudentsForOnboarding,
+  parseOnboardingIdentifier,
+} from '../core/parentOnboardingEngine';
 import {
   buildConsolidatedDigestBatch,
   buildConsolidatedFeeReminderBatch,
@@ -64,6 +75,7 @@ import type {
   FeeTransaction,
   FoundationRecord,
   GuardianChannel,
+  GuardianClaimRequest,
   GuardianCommunicationConsent,
   HealthCheckupRecord,
   HomeworkItem,
@@ -90,9 +102,9 @@ import type {
   VisitorEntry,
 } from '../types/school';
 
-const STORAGE_KEY = 'sxps_korba_os_state_v1';
-const OFFLINE_QUEUE_KEY = 'sxps_korba_offline_sync_queue_v1';
-const AUTO_BATCH_GUARD_KEY = 'sxps_korba_auto_comm_scheduler_v1';
+const STORAGE_KEY = SCHOOL_STORAGE_KEY;
+const OFFLINE_QUEUE_KEY = SCHOOL_OFFLINE_QUEUE_KEY;
+const AUTO_BATCH_GUARD_KEY = SCHOOL_AUTO_BATCH_GUARD_KEY;
 
 export interface OfflineSyncEntry {
   id: string;
@@ -219,11 +231,34 @@ export function useSchoolStore() {
     }
   }, []);
 
+  const wasSignedInRef = useRef(false);
+
+  const clearSignedInSessionData = useCallback(() => {
+    if (typeof window !== 'undefined') {
+      clearSchoolBrowserStorage(window.localStorage);
+    }
+    setUserAccount(null);
+    setUserAccountsList([]);
+    setAiUsage(null);
+    setOfflineQueue([]);
+    setActiveRoleState('guardian');
+    setActiveGuardianId('GRD-001');
+    setState(createInitialSchoolState());
+  }, []);
+
   useEffect(() => {
     void testConnection();
     const unsub = onAuthStateChanged(auth, async (u) => {
       setFirebaseUser(u);
       if (!u) {
+        if (wasSignedInRef.current) {
+          clearSignedInSessionData();
+        } else if (typeof window !== 'undefined') {
+          clearSchoolBrowserStorage(window.localStorage);
+          setOfflineQueue([]);
+          setState(createInitialSchoolState());
+        }
+        wasSignedInRef.current = false;
         setUserAccount(null);
         setUserAccountsList([]);
         setActiveRoleState('guardian');
@@ -231,6 +266,8 @@ export function useSchoolStore() {
         setAuthReady(true);
         return;
       }
+
+      wasSignedInRef.current = true;
 
       setAuthLoadingAccount(true);
       try {
@@ -299,7 +336,7 @@ export function useSchoolStore() {
       }
     });
     return unsub;
-  }, [notify, refreshAiUsage]);
+  }, [notify, refreshAiUsage, clearSignedInSessionData]);
 
   useEffect(() => {
     const onOnline = () => setIsOnline(true);
@@ -313,20 +350,22 @@ export function useSchoolStore() {
   }, []);
 
   useEffect(() => {
+    if (!firebaseUser) return;
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     } catch {
       // ignore storage quota failure
     }
-  }, [state]);
+  }, [state, firebaseUser]);
 
   useEffect(() => {
+    if (!firebaseUser) return;
     try {
       localStorage.setItem(OFFLINE_QUEUE_KEY, JSON.stringify(offlineQueue));
     } catch {
       // ignore
     }
-  }, [offlineQueue]);
+  }, [offlineQueue, firebaseUser]);
 
   // Only verified Super Admin can switch role previews cleanly; everyone else is locked to their Firestore role
   const setActiveRole = useCallback(
@@ -1692,9 +1731,13 @@ export function useSchoolStore() {
     [state.notifications, notify, updateNotificationStatus]
   );
 
-  // B16 & C3: Sign a verifiable parent portal document link
+  // B16 & C3: Sign a verifiable parent portal document or onboarding link
   const signPortalDocumentUrl = useCallback(
-    async (docType: 'fee_receipt' | 'report_card' | 'notice', docId: string, guardianId: string): Promise<string> => {
+    async (
+      docType: 'fee_receipt' | 'report_card' | 'notice' | 'portal' | 'onboarding',
+      docId: string,
+      guardianId: string
+    ): Promise<string> => {
       const baseUnsigned = `/?portal_doc=${encodeURIComponent(docType)}&ref=${encodeURIComponent(docId)}&g=${encodeURIComponent(guardianId)}`;
       try {
         const token = await getAuthIdToken();
@@ -1708,8 +1751,8 @@ export function useSchoolStore() {
           body: JSON.stringify({ docType, docId, guardianId }),
         });
         if (!res.ok) return baseUnsigned;
-        const data = (await res.json()) as { url?: string };
-        return data.url || baseUnsigned;
+        const data = (await res.json()) as { urlPath?: string; url?: string };
+        return data.urlPath || data.url || baseUnsigned;
       } catch {
         return baseUnsigned;
       }
@@ -2442,6 +2485,230 @@ export function useSchoolStore() {
     [can, appendAudit, notify]
   );
 
+  const linkGuardianByPhoneOrStudentId = useCallback(
+    async (
+      identifier: string,
+      dob: string
+    ): Promise<{
+      ok: boolean;
+      mode: 'linked_immediately' | 'submitted_request' | 'error';
+      message: string;
+      matchedStudent?: Student;
+      claim?: GuardianClaimRequest;
+    }> => {
+      const parsed = parseOnboardingIdentifier(identifier);
+      if (parsed.kind === 'invalid') {
+        const msg = language === 'hi' ? parsed.errorHi || 'अमान्य मोबाइल नंबर या विद्यार्थी ID।' : parsed.errorEn || 'Invalid mobile number or Student ID.';
+        notify('error', msg);
+        return { ok: false, mode: 'error', message: msg };
+      }
+
+      const cleanDob = dob.trim();
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(cleanDob)) {
+        const msg = language === 'hi' ? 'कृपया विद्यार्थी की सही जन्मतिथि चुनें।' : 'Please enter the student’s exact Date of Birth.';
+        notify('error', msg);
+        return { ok: false, mode: 'error', message: msg };
+      }
+
+      const match = matchStudentsForOnboarding(state.students, identifier, cleanDob);
+      if (match.matched && match.guardianId && match.primaryStudent) {
+        const targetUid = firebaseUser?.uid;
+        setActiveGuardianId(match.guardianId);
+        const siblingIds = new Set(match.siblingStudents.map((s) => s.studentId));
+        setState((prev) => ({
+          ...prev,
+          students: prev.students.map((s) =>
+            siblingIds.has(s.studentId) && targetUid ? { ...s, guardianUid: targetUid } : s
+          ),
+          auditLogs: [
+            appendAudit(
+              'GUARDIAN_LINKED_VIA_ONBOARDING',
+              'ParentPortal',
+              match.primaryStudent!.studentId,
+              `Linked guardian view to family ${match.guardianId} via ${match.matchMethod === 'phone' ? 'registered mobile' : 'Student ID'} (${match.primaryStudent!.studentId}).`
+            ),
+            ...prev.auditLogs,
+          ],
+        }));
+        if (targetUid && activeRole !== 'guardian') {
+          for (const sib of match.siblingStudents) {
+            persistEntity('students', sib.studentId, { guardianUid: targetUid }, 'update', `Link guardian ${match.guardianId}`);
+          }
+        }
+        const msg =
+          language === 'hi'
+            ? `${match.primaryStudent.fullName} (${match.primaryStudent.className}) के अभिभावक पोर्टल से सफलतापूर्वक जुड़ गया।`
+            : `Linked to ${match.primaryStudent.fullName} (${match.primaryStudent.className}) and ${match.siblingStudents.length} family record(s).`;
+        notify('success', msg);
+        return {
+          ok: true,
+          mode: 'linked_immediately',
+          message: msg,
+          matchedStudent: match.primaryStudent,
+        };
+      }
+
+      if (state.students.length > 0 && activeRole !== 'guardian') {
+        const msg =
+          language === 'hi'
+            ? match.reasonHi || 'इस विवरण से कोई छात्र रिकॉर्ड मेल नहीं खाया।'
+            : match.reasonEn || 'No student matched that mobile number / Student ID and DOB.';
+        notify('error', msg);
+        return { ok: false, mode: 'error', message: msg };
+      }
+
+      if (!firebaseUser) {
+        const msg =
+          language === 'hi'
+            ? 'लिंकिंग अनुरोध भेजने के लिए कृपया पहले Google से साइन इन करें।'
+            : 'Please sign in with Google first so the school office can attach your child to your account.';
+        notify('error', msg);
+        return { ok: false, mode: 'error', message: msg };
+      }
+
+      const claimId = `CLM-${Date.now()}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
+      const newClaim: GuardianClaimRequest = {
+        id: claimId,
+        guardianUid: firebaseUser.uid,
+        guardianEmail: firebaseUser.email || userAccount?.email || 'guardian@users.stxavierskorba.local',
+        guardianName: firebaseUser.displayName || userAccount?.displayName || 'Parent / Guardian',
+        identifierKind: parsed.kind,
+        identifierNormalized: parsed.normalized,
+        identifierMasked: parsed.kind === 'phone' ? maskPhoneNumber(parsed.normalized) : parsed.normalized,
+        dob: cleanDob,
+        status: 'pending',
+        createdAt: new Date().toISOString(),
+      };
+      setState((prev) => ({
+        ...prev,
+        guardianClaimRequests: [newClaim, ...prev.guardianClaimRequests],
+      }));
+      persistEntity(
+        'guardian_claim_requests',
+        claimId,
+        newClaim as unknown as Record<string, unknown>,
+        'create',
+        `Guardian link request ${newClaim.identifierMasked}`
+      );
+      const msg =
+        language === 'hi'
+          ? 'सत्यापन अनुरोध विद्यालय कार्यालय को भेज दिया गया है। स्वीकृति मिलते ही बच्चे की प्रोफ़ाइल स्वतः खुल जाएगी।'
+          : 'Verification request submitted to the school office. As soon as staff confirms your record, your child’s profile opens automatically.';
+      notify('info', msg);
+      return {
+        ok: true,
+        mode: 'submitted_request',
+        message: msg,
+        claim: newClaim,
+      };
+    },
+    [language, state.students, firebaseUser, activeRole, userAccount, appendAudit, persistEntity, notify]
+  );
+
+  const reviewGuardianClaimRequest = useCallback(
+    async (claimId: string, decision: 'approved' | 'rejected', explicitStudentId?: string) => {
+      if (!can('manage_admissions')) {
+        notify('error', 'Only admissions or office staff can review parent linking requests.');
+        return;
+      }
+      const claim = state.guardianClaimRequests.find((c) => c.id === claimId);
+      if (!claim) return;
+
+      const reviewedAt = new Date().toISOString();
+      let linkedStudentIdsToAttach: string[] = [];
+
+      if (decision === 'approved') {
+        const directTarget = explicitStudentId
+          ? state.students.find((s) => s.studentId === explicitStudentId)
+          : matchStudentsForOnboarding(state.students, claim.identifierNormalized, claim.dob).primaryStudent;
+
+        if (!directTarget) {
+          notify('error', 'No matching student found in directory to approve this request.');
+          return;
+        }
+        const siblings = state.students.filter(
+          (s) => s.guardianId === directTarget.guardianId || s.studentId === directTarget.studentId
+        );
+        linkedStudentIdsToAttach = siblings.map((s) => s.studentId);
+
+        setState((prev) => ({
+          ...prev,
+          students: prev.students.map((s) =>
+            linkedStudentIdsToAttach.includes(s.studentId)
+              ? { ...s, guardianUid: claim.guardianUid }
+              : s
+          ),
+          guardianClaimRequests: prev.guardianClaimRequests.map((c) =>
+            c.id === claimId
+              ? {
+                  ...c,
+                  status: 'approved',
+                  matchedStudentId: directTarget.studentId,
+                  reviewedBy: actorName,
+                  reviewedAt,
+                }
+              : c
+          ),
+          auditLogs: [
+            appendAudit(
+              'GUARDIAN_CLAIM_APPROVED',
+              'Admissions',
+              claimId,
+              `Approved parent linking for ${claim.guardianEmail} -> ${linkedStudentIdsToAttach.join(', ')}.`
+            ),
+            ...prev.auditLogs,
+          ],
+        }));
+
+        for (const sid of linkedStudentIdsToAttach) {
+          persistEntity('students', sid, { guardianUid: claim.guardianUid }, 'update', `Approve parent link ${sid}`);
+        }
+        persistEntity(
+          'guardian_claim_requests',
+          claimId,
+          {
+            status: 'approved',
+            matchedStudentId: directTarget.studentId,
+            reviewedBy: actorName,
+          },
+          'update',
+          `Approve parent claim ${claimId}`
+        );
+        if (userAccount?.role === 'super_admin' && claim.guardianUid) {
+          try {
+            await updateUserAccountRoleInFirestore(claim.guardianUid, {
+              linkedStudentIds: linkedStudentIdsToAttach,
+            });
+          } catch {
+            // Non-blocking if super_admin doc update skipped
+          }
+        }
+        notify('success', `Approved and linked ${linkedStudentIdsToAttach.join(', ')} to ${claim.guardianName}.`);
+        return;
+      }
+
+      setState((prev) => ({
+        ...prev,
+        guardianClaimRequests: prev.guardianClaimRequests.map((c) =>
+          c.id === claimId ? { ...c, status: 'rejected', reviewedBy: actorName, reviewedAt } : c
+        ),
+        auditLogs: [
+          appendAudit('GUARDIAN_CLAIM_REJECTED', 'Admissions', claimId, `Rejected parent linking request from ${claim.guardianEmail}.`),
+          ...prev.auditLogs,
+        ],
+      }));
+      persistEntity(
+        'guardian_claim_requests',
+        claimId,
+        { status: 'rejected', reviewedBy: actorName },
+        'update',
+        `Reject parent claim ${claimId}`
+      );
+      notify('info', `Request ${claimId} marked as rejected.`);
+    },
+    [can, state.guardianClaimRequests, state.students, actorName, appendAudit, persistEntity, userAccount?.role, notify]
+  );
+
   const updateUserRoleAccount = useCallback(
     async (
       targetUid: string,
@@ -2504,11 +2771,12 @@ export function useSchoolStore() {
   }, [notify]);
 
   const handleSignOut = useCallback(async () => {
+    wasSignedInRef.current = false;
+    setFirebaseUser(null);
+    clearSignedInSessionData();
     await signOutFirebase();
-    setUserAccount(null);
-    setActiveRoleState('guardian');
-    notify('info', 'Signed out of Google account.');
-  }, [notify]);
+    notify('info', 'Signed out. Cached school records cleared from this browser.');
+  }, [clearSignedInSessionData, notify]);
 
   return {
     state,
@@ -2589,6 +2857,8 @@ export function useSchoolStore() {
     updateSchoolConfig,
     toggleRolePermission,
     updateUserRoleAccount,
+    linkGuardianByPhoneOrStudentId,
+    reviewGuardianClaimRequest,
   };
 }
 

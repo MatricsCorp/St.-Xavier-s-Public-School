@@ -117,8 +117,8 @@ export function VirtualTourModal({
               </p>
               <p className="text-[11px] text-[#526B84]">
                 {isHi
-                  ? 'आई.टी.आई. रामपुर, कोरबा, छत्तीसगढ़ · सीबीएसई उच्चतर माध्यमिक'
-                  : 'I.T.I. Rampur, Korba, Chhattisgarh · CBSE Senior Secondary'}
+                  ? 'डिज़ाइन डेमो (प्रदर्शनात्मक चित्र) · वास्तविक फ़ोटो विद्यालय स्वीकृति पर जोड़ी जाएँगी'
+                  : 'Design demo (illustrative previews) · Actual campus photography to be supplied by the school'}
               </p>
             </div>
           </div>

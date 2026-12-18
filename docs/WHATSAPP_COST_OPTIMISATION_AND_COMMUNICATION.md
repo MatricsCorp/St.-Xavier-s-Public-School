@@ -1,6 +1,6 @@
 # WhatsApp Cost Optimisation & Multi-Channel Communication System
 
-**Institution:** Aarav National Public School, Nagarda, Chhattisgarh, India  
+**Institution:** St. Xavier's Public School, I.T.I. Rampur, Korba, Chhattisgarh, India  
 **Design Target:** ~1,000 enrolled students (~820 primary guardian family accounts)  
 **Core Principle:** Never use WhatsApp as the default channel for every school activity. Prefer the mobile-friendly Parent Portal (PWA) and free Browser Push for detailed or routine information, reserve Official WhatsApp Business Platform for selective, actionable, and time-sensitive alerts, and guarantee zero-internet families receive SMS, printed notices, or staff telephone follow-up.
 
@@ -46,7 +46,7 @@ Using editable default India rate-card assumptions (Meta WhatsApp Utility ₹0.1
 | Model (1,000 Students · ~820 Primary Guardians) | Paid Messages / Month | Estimated Monthly Spend | Cost / Student / Month |
 | :--- | :---: | :---: | :---: |
 | **Unoptimised** (WhatsApp for present/absent, daily homework, dual parents, repeated fee reminders) | ~55,000 | ~₹8,250.00 | ~₹8.25 |
-| **ANPS Optimised Multi-Channel** (Exception-only attendance, free portal/push digests, sibling consolidation, 24h self-service, SMS offline fallback) | ~2,300 (WA + SMS) + ~20,400 free portal/push/24h | **~₹350–₹450** | **~₹0.35–₹0.45** |
+| **SXPS Optimised Multi-Channel** (Exception-only attendance, free portal/push digests, sibling consolidation, 24h self-service, SMS offline fallback) | ~2,300 (WA + SMS) + ~20,400 free portal/push/24h | **~₹350–₹450** | **~₹0.35–₹0.45** |
 | **Projected Reduction** | **>90% fewer paid WhatsApp messages** | **>94% monthly cost savings** | Well within ₹2,500/mo budget ceiling |
 
 *(Actual expenditure is tracked live in the **Cost & Budget Report** tab broken down by Meta charge, provider fee, channel, message category, cost per student, cost per guardian, and delivery failures.)*
@@ -71,13 +71,13 @@ By default, external WhatsApp, SMS, and Email gateways run in transparent **Test
 - `WHATSAPP_APP_SECRET` & `WHATSAPP_VERIFY_TOKEN` (for `GET/POST /api/whatsapp/webhook`)
 - `SMS_GATEWAY_API_KEY` & `SMS_SENDER_ID` (Indian DLT-registered header & templates)
 - `EMAIL_SMTP_API_KEY`
-- `PORTAL_LINK_SECRET` (optional custom HMAC signing key for persistent portal links across restarts)
+- `PORTAL_LINK_SECRET` (**required** strong HMAC signing key, minimum 16 characters; server refuses startup if missing or placeholder)
 
 ---
 
 ## 6. Hybrid Model: Manual WhatsApp Sharing & Class Share Centre (₹0 API Fee)
 
-To cut WhatsApp API expenditure even further for Aarav National Public School, the application implements a **Hybrid Communication Model** directly inside **Parent Alerts & Notices → Manual Share Centre** as well as contextual one-click **Share via WhatsApp (₹0)** buttons on Homework, Timetables, School Circulars, and Fee Receipts:
+To cut WhatsApp API expenditure even further for St. Xavier's Public School, Korba, the application implements a **Hybrid Communication Model** directly inside **Parent Alerts & Notices → Manual Share Centre** as well as contextual one-click **Share via WhatsApp (₹0)** buttons on Homework, Timetables, School Circulars, and Fee Receipts:
 
 - **80–90% Routine School Communication → Manual WhatsApp Sharing + Parent Portal + Print (₹0 Meta API charge):** Homework, classwork digests, holiday notices, exam timetables, general circulars, school event photos, admission campaigns (respecting consent), and PDF payment receipts.
 - **10–20% Critical & Time-Sensitive Communication → Official WhatsApp Business Platform API + DLT SMS / Calls:** Emergency alerts (never manual-only), automated absent/late attendance exceptions, and critical scheduled overdue fee reminders.

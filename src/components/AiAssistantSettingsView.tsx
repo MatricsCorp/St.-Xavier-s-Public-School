@@ -19,6 +19,7 @@ import { ROLE_LABELS } from '../data/i18n';
 import { getAuthIdToken } from '../firebase';
 import type { SchoolStore } from '../state/useSchoolStore';
 import type { SchoolEvent, UserRole } from '../types/school';
+import { ManagementFactCheckEditor } from './ManagementFactCheckEditor';
 
 interface Props {
   store: SchoolStore;
@@ -398,6 +399,8 @@ export function AiAssistantSettingsView({ store, activeTab, onTabChange }: Props
 
       {tab === 'settings' && (
         <div className="space-y-6">
+          <ManagementFactCheckEditor store={store} />
+
           <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
             <form onSubmit={handleSaveSettings} className="lg:col-span-3 bg-white border border-slate-200 rounded-xl p-5 space-y-4">
               <div className="flex items-center gap-2 border-b border-slate-200 pb-3">

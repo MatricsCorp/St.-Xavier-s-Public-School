@@ -346,6 +346,14 @@ export async function syncEntityToFirestore(
   } else if (collectionName === 'foundation_records') {
     sanitized.recordedBy = uid;
     sanitized.createdAt = serverTimestamp();
+  } else if (collectionName === 'guardian_claim_requests') {
+    if (op === 'create') {
+      sanitized.guardianUid = uid;
+      sanitized.createdAt = serverTimestamp();
+    } else {
+      sanitized.reviewedBy = uid;
+      sanitized.reviewedAt = serverTimestamp();
+    }
   } else {
     if (op === 'create') sanitized.createdAt = serverTimestamp();
     else sanitized.updatedAt = serverTimestamp();
@@ -393,6 +401,7 @@ export async function loadSchoolWorkspaceFromFirestore(
     const [
       students,
       admissions,
+      guardianClaimRequests,
       publicEnquiries,
       attendance,
       feeStructures,
@@ -413,6 +422,7 @@ export async function loadSchoolWorkspaceFromFirestore(
     ] = await Promise.all([
       safeList<SchoolState['students'][number]>('students'),
       safeList<SchoolState['admissions'][number]>('admissions'),
+      safeList<SchoolState['guardianClaimRequests'][number]>('guardian_claim_requests'),
       safeList<SchoolState['admissions'][number]>('public_enquiries'),
       safeList<SchoolState['attendance'][number]>('attendance'),
       safeList<SchoolState['feeStructures'][number]>('fee_structures'),
@@ -442,6 +452,9 @@ export async function loadSchoolWorkspaceFromFirestore(
         return true;
       });
     }
+    if (guardianClaimRequests && guardianClaimRequests.length > 0) {
+      result.guardianClaimRequests = guardianClaimRequests;
+    }
     if (attendance && attendance.length > 0) result.attendance = attendance;
     if (feeStructures && feeStructures.length > 0) result.feeStructures = feeStructures;
     if (feeTransactions && feeTransactions.length > 0) result.feeTransactions = feeTransactions;
@@ -459,8 +472,9 @@ export async function loadSchoolWorkspaceFromFirestore(
     if (transportRoutes && transportRoutes.length > 0) result.transportRoutes = transportRoutes;
     if (foundationRecords && foundationRecords.length > 0) result.foundationRecords = foundationRecords;
   } else {
-    const [students, attendance, feeTransactions, examResults, homework, notices] = await Promise.all([
+    const [students, guardianClaimRequests, attendance, feeTransactions, examResults, homework, notices] = await Promise.all([
       safeList<SchoolState['students'][number]>('students', query(collection(db, 'students'), where('guardianUid', '==', uid))),
+      safeList<SchoolState['guardianClaimRequests'][number]>('guardian_claim_requests', query(collection(db, 'guardian_claim_requests'), where('guardianUid', '==', uid))),
       safeList<SchoolState['attendance'][number]>('attendance', query(collection(db, 'attendance'), where('guardianUid', '==', uid))),
       safeList<SchoolState['feeTransactions'][number]>('fee_transactions', query(collection(db, 'fee_transactions'), where('guardianUid', '==', uid))),
       safeList<SchoolState['examResults'][number]>(
@@ -472,6 +486,9 @@ export async function loadSchoolWorkspaceFromFirestore(
     ]);
 
     if (students && students.length > 0) result.students = students;
+    if (guardianClaimRequests && guardianClaimRequests.length > 0) {
+      result.guardianClaimRequests = guardianClaimRequests;
+    }
     if (attendance && attendance.length > 0) result.attendance = attendance;
     if (feeTransactions && feeTransactions.length > 0) result.feeTransactions = feeTransactions;
     if (examResults && examResults.length > 0) result.examResults = examResults;

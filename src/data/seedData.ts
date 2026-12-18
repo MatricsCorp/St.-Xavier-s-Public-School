@@ -1,4 +1,9 @@
 import { getOffsetDateIST, getTodayIST } from '../core/dateUtils';
+import {
+  createInitialFactCheckClaims,
+  DEFAULT_CAMPUS_PROFILE,
+  DEFAULT_GOVERNANCE_LEADERS,
+} from '../core/factCheckEngine';
 import { MANUAL_SHARE_DELIVERY_DISCLAIMER } from '../core/manualShareEngine';
 import { DEFAULT_COMMUNICATION_POLICY, getBillingMonth } from '../core/notificationEngine';
 import { DEFAULT_CLASS_SUBJECTS, DEFAULT_ROLE_PERMISSIONS } from '../core/schoolEngine';
@@ -70,6 +75,9 @@ export function createDefaultSchoolConfig(): SchoolConfig {
       'Transport route numbers & monthly bus fees',
       'Internal pass percentage & grading thresholds',
     ],
+    campusProfile: { ...DEFAULT_CAMPUS_PROFILE },
+    governanceLeaders: DEFAULT_GOVERNANCE_LEADERS.map((item) => ({ ...item })),
+    factCheckClaims: createInitialFactCheckClaims(),
     holidays: [
       { date: '2026-08-15', nameEn: 'Independence Day', nameHi: 'स्वतंत्रता दिवस' },
       { date: '2026-10-02', nameEn: 'Gandhi Jayanti', nameHi: 'गांधी जयंती' },
@@ -125,6 +133,7 @@ export function createEmptySchoolState(configOverride?: Partial<SchoolConfig>): 
     config: baseConfig,
     students: [],
     admissions: [],
+    guardianClaimRequests: [],
     attendance: [],
     feeStructures: createDefaultFeeStructures(baseConfig.activeSession),
     feeTransactions: [],
@@ -515,6 +524,7 @@ export function createInitialSchoolState(): SchoolState {
         createdBy: 'School Administrator',
       },
     ],
+    guardianClaimRequests: [],
     attendance: [
       { id: `SXPS-2026-0001_${sevenDaysAgo}`, studentId: 'SXPS-2026-0001', guardianId: 'GRD-001', className: 'Class 5', section: 'A', date: sevenDaysAgo, status: 'present', markedBy: 'Suresh Verma', markedAt: `${sevenDaysAgo}T09:08:00+05:30`, synced: true },
       { id: `SXPS-2026-0001_${sixDaysAgo}`, studentId: 'SXPS-2026-0001', guardianId: 'GRD-001', className: 'Class 5', section: 'A', date: sixDaysAgo, status: 'present', markedBy: 'Suresh Verma', markedAt: `${sixDaysAgo}T09:10:00+05:30`, synced: true },

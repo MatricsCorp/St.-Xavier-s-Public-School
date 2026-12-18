@@ -1,12 +1,21 @@
 import { useMemo, useState } from 'react';
-import { Award, CheckCircle2, FileSpreadsheet, FileText, Printer, RotateCcw, Search, Upload, UserCheck, UserPlus, X } from 'lucide-react';
+import { Award, Check, CheckCircle2, Clock, Copy, FileSpreadsheet, FileText, Link2, Printer, RotateCcw, Search, Upload, UserCheck, UserPlus, X, XCircle } from 'lucide-react';
 import { getTodayIST } from '../core/dateUtils';
+import { buildOnboardingPassSummary } from '../core/parentOnboardingEngine';
 import { calculateAttendancePercentage, calculateStudentFeeSummary, findGuardianByPhone, formatINR } from '../core/schoolEngine';
 import { detectAttendanceRisk } from '../core/studentProfileEngine';
 import type { SchoolStore } from '../state/useSchoolStore';
 import type { GuardianChannel, Language, Student } from '../types/school';
 import type { PrintablePayload } from './PrintableDocumentModal';
 import { StudentProfile360View } from './StudentProfile360View';
+
+function formatClaimDate(val: unknown): string {
+  if (typeof val === 'string') return val.slice(0, 10);
+  if (val && typeof val === 'object' && 'toDate' in val && typeof (val as { toDate: () => Date }).toDate === 'function') {
+    return (val as { toDate: () => Date }).toDate().toISOString().slice(0, 10);
+  }
+  return '';
+}
 
 interface Props {
   store: SchoolStore;
@@ -49,6 +58,9 @@ export function StudentsAdmissionsView({
     clearSampleDataStartClean,
     loadSamplePreviewData,
     updateStudentTransferCertificateDetails,
+    signPortalDocumentUrl,
+    reviewGuardianClaimRequest,
+    notify,
   } = store;
   const [localTab, setLocalTab] = useState<'directory' | 'admissions'>('directory');
   const tab: 'directory' | 'admissions' =
@@ -75,6 +87,11 @@ export function StudentsAdmissionsView({
   const [tcReason, setTcReason] = useState('Parent transfer / Higher studies');
   const [tcConduct, setTcConduct] = useState('Good');
   const [tcFeeClearance, setTcFeeClearance] = useState<'Cleared' | 'Pending Dues Waived' | 'Dues Outstanding'>('Cleared');
+
+  // Family Onboarding Pass & Claim Request review state
+  const [onboardingPassPreview, setOnboardingPassPreview] = useState<{ studentId: string; summary: string } | null>(null);
+  const [onboardingPassBusy, setOnboardingPassBusy] = useState(false);
+  const [claimStudentOverrides, setClaimStudentOverrides] = useState<Record<string, string>>({});
 
   const handleOpenProfile = (id: string) => {
     setSelectedStudentId(id);
@@ -231,6 +248,34 @@ export function StudentsAdmissionsView({
     setTcModalStudent(null);
   };
 
+  const handleGenerateOnboardingPass = async (st: Student) => {
+    setOnboardingPassBusy(true);
+    try {
+      const signedPath = await signPortalDocumentUrl('onboarding', st.studentId, st.guardianId);
+      const absoluteUrl =
+        signedPath.startsWith('http') || typeof window === 'undefined'
+          ? signedPath
+          : `${window.location.origin}${signedPath.startsWith('/') ? '' : '/'}${signedPath}`;
+      const summary = buildOnboardingPassSummary({
+        schoolName: language === 'hi' ? state.config.schoolNameHi : state.config.schoolName,
+        student: st,
+        onboardingUrl: absoluteUrl,
+        isHi: language === 'hi',
+      });
+      setOnboardingPassPreview({ studentId: st.studentId, summary });
+      if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(summary);
+        notify('success', language === 'hi' ? 'अभिभावक प्रवेश पास कॉपी हो गया।' : 'Signed onboarding pass copied to clipboard.');
+      } else {
+        notify('info', language === 'hi' ? 'अभिभावक प्रवेश पास नीचे तैयार है।' : 'Signed onboarding pass ready below.');
+      }
+    } finally {
+      setOnboardingPassBusy(false);
+    }
+  };
+
+  const pendingClaimsCount = (state.guardianClaimRequests ?? []).filter((c) => c.status === 'pending').length;
+
   const openProfileStudent = openProfile360Id
     ? state.students.find((s) => s.studentId === openProfile360Id)
     : undefined;
@@ -271,8 +316,8 @@ export function StudentsAdmissionsView({
             }`}
           >
             {language === 'hi'
-              ? `प्रवेश एवं पूछताछ (${state.admissions.filter((a) => a.stage !== 'enrolled').length})`
-              : `Admissions Pipeline (${state.admissions.filter((a) => a.stage !== 'enrolled').length})`}
+              ? `प्रवेश एवं पूछताछ (${state.admissions.filter((a) => a.stage !== 'enrolled').length}${pendingClaimsCount > 0 ? ` · ${pendingClaimsCount} पोर्टल अनुरोध` : ''})`
+              : `Admissions Pipeline (${state.admissions.filter((a) => a.stage !== 'enrolled').length}${pendingClaimsCount > 0 ? ` · ${pendingClaimsCount} Link Req` : ''})`}
           </button>
         </div>
 
@@ -526,7 +571,44 @@ export function StudentsAdmissionsView({
                     >
                       <Award className="w-3.5 h-3.5" /> Transfer Cert (TC)
                     </button>
+                    <button
+                      type="button"
+                      disabled={onboardingPassBusy}
+                      onClick={() => void handleGenerateOnboardingPass(selectedStudent)}
+                      className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold bg-[#EEF5FF] hover:bg-[#DCEBFF] text-[#1557C0] rounded-lg transition-colors disabled:opacity-50"
+                    >
+                      <Link2 className="w-3.5 h-3.5" /> {onboardingPassBusy ? 'Signing…' : 'Onboarding Pass'}
+                    </button>
                   </div>
+                  {onboardingPassPreview?.studentId === selectedStudent.studentId && (
+                    <div className="mt-2 bg-slate-50 border border-slate-200 rounded-lg p-3 space-y-2 text-[11px]">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-semibold text-slate-700">Parent Onboarding Pass (HMAC-Signed)</span>
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              void navigator.clipboard?.writeText(onboardingPassPreview.summary);
+                              notify('success', 'Copied onboarding pass.');
+                            }}
+                            className="inline-flex items-center gap-1 text-[#1557C0] font-semibold hover:underline"
+                          >
+                            <Copy className="w-3 h-3" /> Copy
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setOnboardingPassPreview(null)}
+                            className="text-slate-500 hover:text-slate-800"
+                          >
+                            Dismiss
+                          </button>
+                        </div>
+                      </div>
+                      <pre className="whitespace-pre-wrap font-mono-tabular text-slate-700 leading-relaxed break-all">
+                        {onboardingPassPreview.summary}
+                      </pre>
+                    </div>
+                  )}
                 </div>
 
                 {/* Authorized Class Promotion (Preserving Permanent Student ID) */}
@@ -706,46 +788,144 @@ export function StudentsAdmissionsView({
             </button>
           </form>
 
-          {/* Applications Register */}
-          <div className="lg:col-span-3 bg-white border border-slate-200 rounded-xl overflow-hidden">
-            <div className="px-5 py-4 border-b border-slate-200">
-              <h3 className="text-base font-semibold text-slate-900">Admission Register & Approval Queue</h3>
-              <p className="text-xs text-slate-500">Approving generates a Permanent Student ID and allocates Class & Roll Number automatically.</p>
-            </div>
-            <div className="divide-y divide-slate-100">
-              {state.admissions.map((app) => (
-                <div key={app.id} className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                  <div className="space-y-1">
-                    <div className="flex items-center gap-2 text-xs text-slate-500">
-                      <span className="font-mono-tabular font-semibold text-slate-800">{app.applicationNo}</span>
-                      <span aria-hidden="true">·</span>
-                      <span>{app.applyingClass}-{app.sectionPreference}</span>
-                      <span aria-hidden="true">·</span>
-                      <span className="capitalize">{app.stage}</span>
-                    </div>
-                    <p className="text-sm font-semibold text-slate-900">{app.studentName}</p>
-                    <p className="text-xs text-slate-600">
-                      Guardian: {app.fatherName} · <span className="font-mono-tabular">{app.primaryPhone}</span> · {app.preferredChannel.toUpperCase()} ({app.preferredLanguage.toUpperCase()})
-                    </p>
-                  </div>
-                  <div className="shrink-0">
-                    {app.stage === 'enrolled' ? (
-                      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 font-mono-tabular">
-                        <CheckCircle2 className="w-4 h-4" /> Enrolled: {app.enrolledStudentId}
-                      </span>
-                    ) : (
-                      <button
-                        type="button"
-                        disabled={!can('manage_admissions')}
-                        onClick={() => approveAndEnrollAdmission(app.id)}
-                        className="px-4 py-2 text-xs font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg transition-colors disabled:opacity-50 whitespace-nowrap"
-                      >
-                        Approve &amp; Enroll Student
-                      </button>
-                    )}
-                  </div>
+          {/* Applications Register & Guardian Portal Link Requests */}
+          <div className="lg:col-span-3 space-y-6">
+            <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+              <div className="px-5 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 className="text-base font-semibold text-slate-900">Parent Portal Link Requests</h3>
+                  <p className="text-xs text-slate-500">
+                    Guardians who signed in via Phone or Student ID when self-match needed office verification.
+                  </p>
                 </div>
-              ))}
+                <span className="text-xs font-mono-tabular text-slate-500">
+                  {pendingClaimsCount} pending
+                </span>
+              </div>
+              {(state.guardianClaimRequests ?? []).length === 0 ? (
+                <p className="px-5 py-4 text-xs text-slate-500">No pending parent portal link requests.</p>
+              ) : (
+                <div className="divide-y divide-slate-100">
+                  {(state.guardianClaimRequests ?? []).map((claim) => (
+                    <div key={claim.id} className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div className="space-y-1 text-xs">
+                        <div className="flex flex-wrap items-center gap-2 text-slate-500">
+                          <span className="font-semibold text-slate-900 text-sm">{claim.guardianName}</span>
+                          <span>({claim.guardianEmail})</span>
+                          {formatClaimDate(claim.createdAt) && (
+                            <span className="font-mono-tabular">{formatClaimDate(claim.createdAt)}</span>
+                          )}
+                        </div>
+                        <p className="text-slate-700 font-mono-tabular">
+                          {claim.identifierKind === 'phone' ? 'Mobile' : 'Student ID'}: {claim.identifierMasked} · DOB {claim.dob}
+                        </p>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2 shrink-0">
+                        {claim.status === 'pending' ? (
+                          <>
+                            <select
+                              aria-label={`Select student for ${claim.guardianName}`}
+                              value={claimStudentOverrides[claim.id] ?? ''}
+                              onChange={(e) =>
+                                setClaimStudentOverrides((prev) => ({ ...prev, [claim.id]: e.target.value }))
+                              }
+                              className="px-2.5 py-1.5 text-xs border border-slate-200 rounded-lg bg-white max-w-[200px]"
+                            >
+                              <option value="">Auto-match record</option>
+                              {state.students.map((st) => (
+                                <option key={st.studentId} value={st.studentId}>
+                                  {st.fullName} ({st.studentId})
+                                </option>
+                              ))}
+                            </select>
+                            <button
+                              type="button"
+                              disabled={!can('manage_admissions')}
+                              onClick={() =>
+                                void reviewGuardianClaimRequest(
+                                  claim.id,
+                                  'approved',
+                                  claimStudentOverrides[claim.id] || undefined
+                                )
+                              }
+                              className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg disabled:opacity-50"
+                            >
+                              <Check className="w-3.5 h-3.5" /> Approve &amp; Link
+                            </button>
+                            <button
+                              type="button"
+                              disabled={!can('manage_admissions')}
+                              onClick={() => void reviewGuardianClaimRequest(claim.id, 'rejected')}
+                              className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-red-700 bg-red-50 hover:bg-red-100 rounded-lg disabled:opacity-50"
+                            >
+                              <XCircle className="w-3.5 h-3.5" /> Reject
+                            </button>
+                          </>
+                        ) : (
+                          <span
+                            className={`inline-flex items-center gap-1 text-xs font-semibold ${
+                              claim.status === 'approved' ? 'text-emerald-700' : 'text-red-700'
+                            }`}
+                          >
+                            {claim.status === 'approved' ? (
+                              <>
+                                <CheckCircle2 className="w-3.5 h-3.5" /> Approved
+                                {claim.matchedStudentId ? ` (${claim.matchedStudentId})` : ''}
+                              </>
+                            ) : (
+                              <>
+                                <Clock className="w-3.5 h-3.5" /> Rejected
+                              </>
+                            )}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+              <div className="px-5 py-4 border-b border-slate-200">
+                <h3 className="text-base font-semibold text-slate-900">Admission Register &amp; Approval Queue</h3>
+                <p className="text-xs text-slate-500">Approving generates a Permanent Student ID and allocates Class &amp; Roll Number automatically.</p>
+              </div>
+              <div className="divide-y divide-slate-100">
+                {state.admissions.map((app) => (
+                  <div key={app.id} className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-2 text-xs text-slate-500">
+                        <span className="font-mono-tabular font-semibold text-slate-800">{app.applicationNo}</span>
+                        <span aria-hidden="true">·</span>
+                        <span>{app.applyingClass}-{app.sectionPreference}</span>
+                        <span aria-hidden="true">·</span>
+                        <span className="capitalize">{app.stage}</span>
+                      </div>
+                      <p className="text-sm font-semibold text-slate-900">{app.studentName}</p>
+                      <p className="text-xs text-slate-600">
+                        Guardian: {app.fatherName} · <span className="font-mono-tabular">{app.primaryPhone}</span> · {app.preferredChannel.toUpperCase()} ({app.preferredLanguage.toUpperCase()})
+                      </p>
+                    </div>
+                    <div className="shrink-0">
+                      {app.stage === 'enrolled' ? (
+                        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 font-mono-tabular">
+                          <CheckCircle2 className="w-4 h-4" /> Enrolled: {app.enrolledStudentId}
+                        </span>
+                      ) : (
+                        <button
+                          type="button"
+                          disabled={!can('manage_admissions')}
+                          onClick={() => approveAndEnrollAdmission(app.id)}
+                          className="px-4 py-2 text-xs font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg transition-colors disabled:opacity-50 whitespace-nowrap"
+                        >
+                          Approve &amp; Enroll Student
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
         </div>

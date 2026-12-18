@@ -11,7 +11,7 @@ Bilingual (English / हिन्दी) public school website and complete Scho
 Copy `.env.example` to `.env` (never commit `.env`) and configure:
 - `GEMINI_API_KEY`: Required for the server-side AI School Assistant (`/api/ai/assistant`).
 - `APP_URL`: Deployed origin URL for signed Parent Portal document links.
-- `PORTAL_LINK_SECRET`: Secret used to HMAC-sign and verify `?portal_doc=...` document URLs.
+- `PORTAL_LINK_SECRET`: **Required** secret (min 16 characters) used to HMAC-sign and verify `?portal_doc=...` document URLs. The server refuses to start if unset or placeholder.
 - Optional live messaging secrets: `WHATSAPP_API_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN`, `SMS_GATEWAY_API_KEY`, `SMS_SENDER_ID`, `EMAIL_SMTP_API_KEY`. When omitted, messaging endpoints run safely in local **Test Mode**.
 
 ## Development & Verification Commands
@@ -27,6 +27,7 @@ Run automated core logic and Firestore rule tests:
 npx tsx --test src/core/*.test.ts firestore.rules.test.ts
 ```
 
-## Security & Roles
+## Security, Privacy & Production Handoff
 - Public admission enquiries and parent newsletter subscriptions write only to public-safe intake collections; student PII, attendance, fee ledgers, and marks require verified Google Sign-In.
-- Staff privileges (`principal`, `accountant`, `teacher`, `office_staff`, etc.) and `super_admin` assignments are managed strictly through verified Firestore `/users/{uid}` records.
+- Signing out automatically clears cached school state and offline drafts from browser `localStorage` so shared office computers do not retain records.
+- Staff privileges (`principal`, `accountant`, `teacher`, `office_staff`, etc.) and `super_admin` assignments are managed strictly through verified Firestore `/users/{uid}` records. Before production launch, transfer the bootstrap `super_admin` email (`BOOTSTRAPPED_SUPER_ADMIN_EMAIL` in `src/firebase.ts` and `firestore.rules`) to the Principal's official verified Google account and redeploy `firestore.rules`.

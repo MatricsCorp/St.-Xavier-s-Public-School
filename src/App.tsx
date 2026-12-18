@@ -9,12 +9,14 @@ import {
   CreditCard,
   Globe,
   GraduationCap,
+  KeyRound,
   Languages,
   LayoutDashboard,
   Lock,
   LogIn,
   LogOut,
   Menu,
+  Phone,
   RefreshCw,
   Search,
   ShieldAlert,
@@ -31,6 +33,7 @@ import { PrintableDocumentModal, type PrintablePayload } from './components/Prin
 import { PWAInstallButton } from './components/PWAInstallButton';
 import { SchoolCrestLogo } from './components/SchoolCrestLogo';
 import { getBackButtonLabel } from './core/navigationEngine';
+import { parseOnboardingIdentifier } from './core/parentOnboardingEngine';
 import { ROLE_LABELS, t } from './data/i18n';
 import { useAppNavigation } from './hooks/useAppNavigation';
 import { useSchoolStore } from './state/useSchoolStore';
@@ -84,6 +87,7 @@ export default function App() {
     notify,
     handleGoogleSignIn,
     handleSignOut,
+    linkGuardianByPhoneOrStudentId,
   } = store;
 
   const nav = useAppNavigation();
@@ -93,6 +97,14 @@ export default function App() {
 
   const [globalSearch, setGlobalSearch] = useState('');
   const [printableDoc, setPrintableDoc] = useState<PrintablePayload | null>(null);
+
+  // Guardian Onboarding via Phone / Student-ID (kept strictly in-memory, never localStorage)
+  const [onboardingGateTab, setOnboardingGateTab] = useState<'google' | 'phone_id'>('google');
+  const [onboardingIdInput, setOnboardingIdInput] = useState('');
+  const [onboardingDobInput, setOnboardingDobInput] = useState('');
+  const [onboardingGateError, setOnboardingGateError] = useState<string | null>(null);
+  const [onboardingBannerMsg, setOnboardingBannerMsg] = useState<string | null>(null);
+  const [pendingOnboardingLink, setPendingOnboardingLink] = useState<{ identifier: string; dob: string } | null>(null);
 
   const handleOpenPrint = (doc: PrintablePayload) => {
     setPrintableDoc(doc);
@@ -105,7 +117,7 @@ export default function App() {
 
   const activePrintableDoc = nav.route.overlay === 'print_doc' ? printableDoc : null;
 
-  // B16: Verify HMAC-signed Parent Portal deep links before opening documents
+  // B16: Verify HMAC-signed Parent Portal deep links before opening documents or pre-filling onboarding pass
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const docType = params.get('portal_doc');
@@ -154,6 +166,18 @@ export default function App() {
         store.setActiveGuardianId(guardianId);
       }
 
+      if (docType === 'onboarding') {
+        setOnboardingGateTab('phone_id');
+        setOnboardingIdInput(refId);
+        setOnboardingBannerMsg(
+          language === 'hi'
+            ? `विद्यार्थी ID ${refId} के लिए सत्यापित प्रवेश पास मिला। कृपया जन्मतिथि दर्ज करें और Google से साइन इन करें।`
+            : `Verified onboarding pass for Student ID ${refId}. Enter the student’s Date of Birth and continue with Google to link your family.`
+        );
+        nav.enterWorkspace('parent_portal');
+        return;
+      }
+
       if (docType === 'fee_receipt') {
         const tx = state.feeTransactions.find((t) => t.receiptNumber === refId);
         const student = tx ? state.students.find((s) => s.studentId === tx.studentId) : undefined;
@@ -182,6 +206,37 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Automatically complete Phone / Student-ID family linking right after Firebase Sign-In & workspace sync settle
+  useEffect(() => {
+    if (!firebaseUser || authLoadingAccount || store.workspaceSyncing || !pendingOnboardingLink) return;
+    const pending = pendingOnboardingLink;
+    setPendingOnboardingLink(null);
+    void (async () => {
+      await linkGuardianByPhoneOrStudentId(pending.identifier, pending.dob);
+      if (nav.route.surface !== 'workspace' || nav.route.section !== 'parent_portal') {
+        nav.enterWorkspace('parent_portal');
+      }
+    })();
+  }, [firebaseUser, authLoadingAccount, store.workspaceSyncing, pendingOnboardingLink, linkGuardianByPhoneOrStudentId, nav]);
+
+  const handlePhoneOrIdSignInSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setOnboardingGateError(null);
+    const parsed = parseOnboardingIdentifier(onboardingIdInput);
+    if (parsed.kind === 'invalid') {
+      setOnboardingGateError(language === 'hi' ? parsed.errorHi || 'अमान्य मोबाइल नंबर या विद्यार्थी ID।' : parsed.errorEn || 'Invalid phone or Student ID.');
+      return;
+    }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(onboardingDobInput.trim())) {
+      setOnboardingGateError(
+        language === 'hi' ? 'कृपया विद्यार्थी की सही जन्मतिथि चुनें।' : 'Please select the student’s exact Date of Birth.'
+      );
+      return;
+    }
+    setPendingOnboardingLink({ identifier: parsed.normalized, dob: onboardingDobInput.trim() });
+    void handleGoogleSignIn();
+  };
+
   const navItems: { id: NavSection; label: string; icon: typeof LayoutDashboard; hidden?: boolean }[] = [
     { id: 'dashboard', label: t(language, 'dashboard'), icon: LayoutDashboard, hidden: activeRole === 'guardian' || activeRole === 'student' },
     { id: 'students', label: t(language, 'students'), icon: GraduationCap, hidden: activeRole === 'guardian' || activeRole === 'student' },
@@ -207,9 +262,9 @@ export default function App() {
     }
   };
 
-  const handleEnterWorkspace = (section?: NavSection) => {
+  const handleEnterWorkspace = (section?: NavSection, subTab?: string) => {
     if (section) {
-      nav.enterWorkspace(section);
+      nav.enterWorkspace(section, subTab);
       return;
     }
     nav.enterWorkspace();
@@ -253,51 +308,156 @@ export default function App() {
   if (!firebaseUser && !activePrintableDoc) {
     return (
       <ErrorBoundary>
-        <div className="min-h-screen bg-[#F4F8FF] flex items-center justify-center p-6">
-          <div className="bg-white border border-[#DCE8FA] rounded-2xl p-8 max-w-md w-full text-center space-y-5 shadow-md">
-            <div className="inline-flex bg-[#EEF5FF] p-3 rounded-2xl">
-              <SchoolCrestLogo className="w-12 h-10" />
-            </div>
-            <div className="space-y-1.5">
-              <p className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-[#1557C0]">
-                <Lock className="w-3.5 h-3.5" /> {language === 'hi' ? 'सुरक्षित पोर्टल प्रवेश' : 'Verified Sign-In Required'}
+        <div className="min-h-screen bg-[#F4F8FF] flex items-center justify-center p-4 sm:p-6">
+          <div className="bg-white border border-[#DCE8FA] rounded-2xl p-6 sm:p-8 max-w-md w-full space-y-5 shadow-md">
+            <div className="text-center space-y-2">
+              <div className="inline-flex bg-[#EEF5FF] p-3 rounded-2xl">
+                <SchoolCrestLogo className="w-12 h-10" />
+              </div>
+              <p className="flex items-center justify-center gap-1.5 text-xs font-bold uppercase tracking-wide text-[#1557C0]">
+                <Lock className="w-3.5 h-3.5" /> {language === 'hi' ? 'सुरक्षित पोर्टल प्रवेश' : 'Verified Portal Access'}
               </p>
               <h1 className="text-xl font-extrabold text-[#0E2356]">
                 {language === 'hi' ? state.config.schoolNameHi : state.config.schoolName}
               </h1>
-              <p className="text-xs text-[#4C648F] leading-relaxed">
-                {language === 'hi'
-                  ? 'अभिभावक पोर्टल या विद्यालय प्रबंधन (ERP) खोलने के लिए अपने पंजीकृत Google खाते से साइन इन करें।'
-                  : 'Sign in with your verified Google account to access the Parent Portal or School Staff ERP.'}
-              </p>
             </div>
-            <div className="space-y-2.5">
+
+            {onboardingBannerMsg && (
+              <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs font-medium text-emerald-900 leading-relaxed">
+                {onboardingBannerMsg}
+              </div>
+            )}
+
+            {/* Dual Access Mode Tabs */}
+            <div role="tablist" aria-label="Portal sign-in options" className="grid grid-cols-2 gap-1 p-1 bg-[#EEF5FF] rounded-xl">
               <button
                 type="button"
-                onClick={() => void handleGoogleSignIn()}
-                className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 text-sm font-bold text-white bg-[#1557C0] hover:bg-[#10459E] rounded-xl transition-colors"
+                role="tab"
+                aria-selected={onboardingGateTab === 'google'}
+                onClick={() => {
+                  setOnboardingGateTab('google');
+                  setOnboardingGateError(null);
+                }}
+                className={`inline-flex items-center justify-center gap-1.5 py-2 px-2 text-[11px] sm:text-xs font-bold rounded-lg transition-colors min-h-[40px] whitespace-nowrap ${
+                  onboardingGateTab === 'google'
+                    ? 'bg-white text-[#0E2356] shadow-xs'
+                    : 'text-[#4C648F] hover:text-[#0E2356]'
+                }`}
               >
-                <LogIn className="w-4 h-4" />
-                {t(language, 'signInGoogle')}
+                <KeyRound className="w-3.5 h-3.5 shrink-0" />
+                <span>{language === 'hi' ? 'Google साइन इन' : 'Google Sign-In'}</span>
               </button>
-              <div className="flex items-center justify-between gap-2 pt-2">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={onboardingGateTab === 'phone_id'}
+                onClick={() => {
+                  setOnboardingGateTab('phone_id');
+                  setOnboardingGateError(null);
+                }}
+                className={`inline-flex items-center justify-center gap-1.5 py-2 px-2 text-[11px] sm:text-xs font-bold rounded-lg transition-colors min-h-[40px] whitespace-nowrap ${
+                  onboardingGateTab === 'phone_id'
+                    ? 'bg-white text-[#0E2356] shadow-xs'
+                    : 'text-[#4C648F] hover:text-[#0E2356]'
+                }`}
+              >
+                <Phone className="w-3.5 h-3.5 shrink-0" />
+                <span>{language === 'hi' ? 'मोबाइल / छात्र ID' : 'Phone / Student-ID'}</span>
+              </button>
+            </div>
+
+            {onboardingGateTab === 'google' ? (
+              <div className="space-y-4 text-center">
+                <p className="text-xs text-[#4C648F] leading-relaxed">
+                  {language === 'hi'
+                    ? 'स्टाफ़ और पहले से जुड़े अभिभावक सीधे अपने Google खाते से साइन इन करें। नए अभिभावक “मोबाइल / छात्र ID” टैब चुनें।'
+                    : 'Staff and already-linked families can sign in directly with Google. First-time parents can switch to the Phone / Student-ID tab.'}
+                </p>
                 <button
                   type="button"
-                  onClick={nav.goToLanding}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#0E2356] bg-[#EEF5FF] hover:bg-[#DCEBFF] rounded-lg"
+                  onClick={() => void handleGoogleSignIn()}
+                  className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 text-sm font-bold text-white bg-[#1557C0] hover:bg-[#10459E] rounded-xl transition-colors min-h-[46px]"
                 >
-                  <Globe className="w-3.5 h-3.5" />
-                  {language === 'hi' ? 'स्कूल वेबसाइट पर लौटें' : 'Back to School Website'}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setLanguage(language === 'en' ? 'hi' : 'en')}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-[#1557C0] bg-[#EEF5FF] hover:bg-[#DCEBFF] rounded-lg"
-                >
-                  <Languages className="w-3.5 h-3.5" />
-                  {language === 'en' ? 'हिन्दी' : 'English'}
+                  <LogIn className="w-4 h-4" />
+                  {t(language, 'signInGoogle')}
                 </button>
               </div>
+            ) : (
+              <form onSubmit={handlePhoneOrIdSignInSubmit} noValidate className="space-y-3.5 text-left">
+                <p className="text-xs text-[#4C648F] leading-relaxed">
+                  {language === 'hi'
+                    ? 'विद्यालय में पंजीकृत 10 अंकों का मोबाइल नंबर या विद्यार्थी ID व जन्मतिथि भरें। Google सत्यापन के तुरंत बाद बच्चे की प्रोफ़ाइल जुड़ जाएगी।'
+                    : 'Enter your school-registered 10-digit mobile number or Student ID and Date of Birth. After Google sign-in confirms your identity, your child links automatically.'}
+                </p>
+
+                {onboardingGateError && (
+                  <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-semibold text-red-800">
+                    {onboardingGateError}
+                  </div>
+                )}
+
+                <div>
+                  <label htmlFor="gate-onboarding-id" className="block text-xs font-bold text-[#0E2356] mb-1">
+                    {language === 'hi' ? 'पंजीकृत मोबाइल नंबर या विद्यार्थी ID *' : 'Registered Phone or Student ID *'}
+                  </label>
+                  <input
+                    id="gate-onboarding-id"
+                    type="text"
+                    value={onboardingIdInput}
+                    onChange={(e) => {
+                      setOnboardingIdInput(e.target.value);
+                      if (onboardingGateError) setOnboardingGateError(null);
+                    }}
+                    placeholder="9826100999 or SXPS-2026-001"
+                    className="w-full px-3.5 py-2.5 text-sm border border-[#DCE8FA] rounded-xl font-mono-tabular text-[#0E2356] focus:outline-none focus:border-[#1557C0]"
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label htmlFor="gate-onboarding-dob" className="block text-xs font-bold text-[#0E2356] mb-1">
+                    {language === 'hi' ? 'विद्यार्थी की जन्मतिथि (Date of Birth) *' : 'Student Date of Birth *'}
+                  </label>
+                  <input
+                    id="gate-onboarding-dob"
+                    type="date"
+                    value={onboardingDobInput}
+                    onChange={(e) => {
+                      setOnboardingDobInput(e.target.value);
+                      if (onboardingGateError) setOnboardingGateError(null);
+                    }}
+                    className="w-full px-3.5 py-2.5 text-sm border border-[#DCE8FA] rounded-xl text-[#0E2356] focus:outline-none focus:border-[#1557C0]"
+                    required
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 text-sm font-bold text-white bg-[#1557C0] hover:bg-[#10459E] rounded-xl transition-colors min-h-[46px]"
+                >
+                  <LogIn className="w-4 h-4" />
+                  {language === 'hi' ? 'Google से सत्यापित करें व जोड़ें' : 'Continue with Google & Link Child'}
+                </button>
+              </form>
+            )}
+
+            <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#EEF5FF]">
+              <button
+                type="button"
+                onClick={nav.goToLanding}
+                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#0E2356] bg-[#EEF5FF] hover:bg-[#DCEBFF] rounded-lg min-h-[38px]"
+              >
+                <Globe className="w-3.5 h-3.5" />
+                {language === 'hi' ? 'स्कूल वेबसाइट पर लौटें' : 'Back to School Website'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setLanguage(language === 'en' ? 'hi' : 'en')}
+                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-[#1557C0] bg-[#EEF5FF] hover:bg-[#DCEBFF] rounded-lg min-h-[38px]"
+              >
+                <Languages className="w-3.5 h-3.5" />
+                {language === 'en' ? 'हिन्दी' : 'English'}
+              </button>
             </div>
           </div>
         </div>

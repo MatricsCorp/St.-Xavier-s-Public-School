@@ -56,3 +56,13 @@ test('deactivated users lose permissions via userIsActive() and public enquiries
   assert.ok(enquirySection.includes('isValidPublicEnquiry(incoming())'));
   assert.ok(rules.includes('data.consentAccepted == true'));
 });
+
+test('SchoolConfig allowlists fact-check fields and guardian_claim_requests isolates requester identity', () => {
+  assert.ok(rules.includes("'campusProfile'"));
+  assert.ok(rules.includes("'governanceLeaders'"));
+  assert.ok(rules.includes("'factCheckClaims'"));
+  const claimSection = rules.slice(rules.indexOf('match /guardian_claim_requests/'), rules.indexOf('match /public_enquiries/'));
+  assert.ok(claimSection.includes('existing().guardianUid == request.auth.uid'));
+  assert.ok(claimSection.includes('resource.data.guardianUid == request.auth.uid'));
+  assert.ok(claimSection.includes("incoming().status == 'pending'"));
+});

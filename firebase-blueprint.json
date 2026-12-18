@@ -26,6 +26,9 @@
         "events": { "type": "array" },
         "gradingRules": { "type": "array" },
         "unverifiedFields": { "type": "array" },
+        "campusProfile": { "type": "object" },
+        "governanceLeaders": { "type": "array" },
+        "factCheckClaims": { "type": "object" },
         "updatedBy": { "type": "string", "maxLength": 128 },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
@@ -378,6 +381,28 @@
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["actorUid", "actorRole", "action", "module", "entityId", "summary", "createdAt"]
+    },
+    "GuardianClaimRequest": {
+      "title": "GuardianClaimRequest",
+      "description": "Authenticated Google guardian self-claim verification request matching registered mobile number or Student ID plus Date of Birth for staff approval.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 60 },
+        "guardianUid": { "type": "string", "maxLength": 128 },
+        "guardianEmail": { "type": "string", "maxLength": 160 },
+        "guardianName": { "type": "string", "maxLength": 120 },
+        "identifierKind": { "type": "string", "enum": ["phone", "student_id"] },
+        "identifierNormalized": { "type": "string", "maxLength": 40 },
+        "identifierMasked": { "type": "string", "maxLength": 40 },
+        "dob": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$", "maxLength": 10 },
+        "matchedStudentId": { "type": "string", "maxLength": 40 },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "notes": { "type": "string", "maxLength": 240 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "reviewedBy": { "type": "string", "maxLength": 128 },
+        "reviewedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "guardianUid", "guardianEmail", "guardianName", "identifierKind", "identifierNormalized", "dob", "status", "createdAt"]
     }
   },
   "firestore": {
@@ -396,6 +421,10 @@
     "/admissions/{applicationId}": {
       "schema": { "$ref": "#/entities/AdmissionApplication" },
       "description": "Admission applications managed by leadership and office staff."
+    },
+    "/guardian_claim_requests/{claimId}": {
+      "schema": { "$ref": "#/entities/GuardianClaimRequest" },
+      "description": "Guardian Phone/Student-ID portal linking requests submitted by signed-in parents and approved by admissions staff."
     },
     "/public_enquiries/{enquiryId}": {
       "schema": { "$ref": "#/entities/PublicEnquiry" },

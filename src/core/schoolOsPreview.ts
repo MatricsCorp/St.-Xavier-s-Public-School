@@ -245,8 +245,8 @@ export const SCHOOL_DAY_TIMELINE: readonly SchoolDayStop[] = [
     descHi: 'हर शिक्षक फ़ोन पर उपस्थिति दर्ज करते हैं और कक्षा की खिड़की रोशन हो जाती है।',
     campusZoneEn: 'Main Block Facade',
     campusZoneHi: 'मुख्य शैक्षणिक भवन',
-    pinLeftPct: 70,
-    pinTopPct: 65,
+    pinLeftPct: 71,
+    pinTopPct: 62,
   },
   {
     id: 'first-period',
@@ -258,7 +258,7 @@ export const SCHOOL_DAY_TIMELINE: readonly SchoolDayStop[] = [
     campusZoneEn: 'Academic Wing Classrooms',
     campusZoneHi: 'कक्षा एवं शिक्षण विंग',
     pinLeftPct: 55,
-    pinTopPct: 72,
+    pinTopPct: 70,
   },
   {
     id: 'school-office',
@@ -269,8 +269,8 @@ export const SCHOOL_DAY_TIMELINE: readonly SchoolDayStop[] = [
     descHi: 'एक ही काउंटर से शुल्क, रसीद और प्रमाणपत्र।',
     campusZoneEn: 'Administration & Fee Counter',
     campusZoneHi: 'कार्यालय एवं शुल्क काउंटर',
-    pinLeftPct: 73,
-    pinTopPct: 80,
+    pinLeftPct: 79,
+    pinTopPct: 72,
   },
   {
     id: 'exam-hall',
@@ -281,8 +281,8 @@ export const SCHOOL_DAY_TIMELINE: readonly SchoolDayStop[] = [
     descHi: 'अंक एक बार दर्ज होते हैं और रिपोर्ट कार्ड तैयार मिल जाते हैं।',
     campusZoneEn: 'Senior Assessment Block',
     campusZoneHi: 'परीक्षा एवं मूल्यांकन कक्ष',
-    pinLeftPct: 45,
-    pinTopPct: 50,
+    pinLeftPct: 50,
+    pinTopPct: 45,
   },
   {
     id: 'home-time',
@@ -293,22 +293,22 @@ export const SCHOOL_DAY_TIMELINE: readonly SchoolDayStop[] = [
     descHi: 'अभिभावक देखते हैं कि आज विद्यालय में दिन कैसा रहा।',
     campusZoneEn: 'Main Gate & School Bus',
     campusZoneHi: 'मुख्य द्वार एवं स्कूल बस',
-    pinLeftPct: 38,
-    pinTopPct: 79,
+    pinLeftPct: 62,
+    pinTopPct: 87,
   },
 ];
 
 export const CAMPUS_GROUND_LABELS: readonly CampusGroundLabel[] = [
-  { id: 'basketball', labelEn: 'Basketball', labelHi: 'बास्केटबॉल', leftPct: 55, topPct: 30 },
-  { id: 'football', labelEn: 'Football and cricket ground', labelHi: 'फुटबॉल व क्रिकेट मैदान', leftPct: 60, topPct: 40 },
-  { id: 'assembly', labelEn: 'Assembly ground', labelHi: 'प्रार्थना प्रांगण', leftPct: 71, topPct: 53 },
-  { id: 'playground', labelEn: 'Kids playground', labelHi: 'बाल क्रीड़ा स्थल', leftPct: 87, topPct: 69 },
+  { id: 'basketball', labelEn: 'Basketball', labelHi: 'बास्केटबॉल', leftPct: 55, topPct: 19 },
+  { id: 'football', labelEn: 'Football and cricket ground', labelHi: 'फुटबॉल व क्रिकेट मैदान', leftPct: 62, topPct: 29 },
+  { id: 'assembly', labelEn: 'Assembly ground', labelHi: 'प्रार्थना प्रांगण', leftPct: 65, topPct: 43 },
+  { id: 'playground', labelEn: 'Kids playground', labelHi: 'बाल क्रीड़ा स्थल', leftPct: 84, topPct: 54 },
   {
     id: 'upcoming',
     labelEn: 'Upcoming primary campus and sports complex',
     labelHi: 'आगामी प्राथमिक परिसर व खेल परिसर',
-    leftPct: 24,
-    topPct: 34,
+    leftPct: 41,
+    topPct: 25,
   },
 ];
 

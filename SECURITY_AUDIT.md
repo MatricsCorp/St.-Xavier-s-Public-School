@@ -12,8 +12,10 @@
 3. **Financial & Audit Immutability**:
    - `/fee_transactions`, `/foundation_records`, and `/audit_logs` disallow `update` and `delete` for every role.
    - Reversals and adjustments append traceable contra-entries referencing the original receipt number.
-4. **Server-Side Secret Isolation**:
-   - `GEMINI_API_KEY` and external messaging credentials exist solely in server-side `process.env` and are never shipped to the client bundle.
+4. **Server-Side Secret Isolation & Portal Link Signing**:
+   - `GEMINI_API_KEY`, `PORTAL_LINK_SECRET`, and external messaging credentials exist solely in server-side `process.env` and are never shipped to the client bundle.
+   - `server.ts` validates `PORTAL_LINK_SECRET` at startup (minimum 16 chars, no placeholder defaults) and verifies Meta WhatsApp webhook signatures against raw request bytes.
    - The AI School Assistant validates incoming request payloads, enforces read-only summaries, and cannot mutate marks, attendance, or financial records directly.
-5. **Data Retention & Deletion Policy**:
-   - Academic and financial ledgers are retained for statutory compliance; student lifecycle uses status transitions (`transferred`, `withdrawn`, `graduated`) rather than destructive deletion so historical transcripts and receipts remain verifiable.
+5. **Shared-Computer Storage Hygiene & Data Retention**:
+   - Signing out clears cached school records and pending offline drafts from browser `localStorage` immediately so shared school-office computers do not retain student PII across sessions.
+   - Academic and financial ledgers are retained in Firestore for statutory compliance; student lifecycle uses status transitions (`transferred`, `withdrawn`, `graduated`) rather than destructive deletion.

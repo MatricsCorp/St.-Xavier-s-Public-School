@@ -623,6 +623,55 @@ export interface NewsletterSubscriber {
   subscribedAt: string;
 }
 
+export interface CampusFactsProfile {
+  campusAreaSqm: string;
+  classroomsCount: string;
+  labsCount: string;
+  labAreaSqm: string;
+  libraryAreaSqm: string;
+  facultyCount: string;
+  studentStrengthLabel: string;
+  foundedYear: string;
+  cbseRecordYear: string;
+  affiliationValidUntil: string;
+  affiliationValidUntilHi: string;
+  founderMemorialName: string;
+  founderMemorialNameHi: string;
+  showFeeDisclaimerNote: boolean;
+}
+
+export interface GovernanceLeaderProfile {
+  id: 'chairman' | 'director' | 'manager' | 'principal';
+  name: string;
+  roleEn: string;
+  roleHi: string;
+  noteEn: string;
+  noteHi: string;
+}
+
+export interface FactCheckClaimRecord {
+  confirmed: boolean;
+  confirmedBy?: string;
+  confirmedAt?: string;
+}
+
+export interface GuardianClaimRequest {
+  id: string;
+  guardianUid: string;
+  guardianEmail: string;
+  guardianName: string;
+  identifierKind: 'phone' | 'student_id';
+  identifierNormalized: string;
+  identifierMasked: string;
+  dob: string;
+  matchedStudentId?: string;
+  status: 'pending' | 'approved' | 'rejected';
+  notes?: string;
+  createdAt: string;
+  reviewedBy?: string;
+  reviewedAt?: string;
+}
+
 export interface SchoolConfig {
   schoolName: string;
   schoolNameHi: string;
@@ -646,6 +695,9 @@ export interface SchoolConfig {
   enableFoundationModule: boolean;
   collectAadhaar: boolean; // strictly false by default (DPDP compliance)
   unverifiedFields: string[];
+  campusProfile?: CampusFactsProfile;
+  governanceLeaders?: GovernanceLeaderProfile[];
+  factCheckClaims?: Record<string, FactCheckClaimRecord>;
   holidays: { date: string; nameEn: string; nameHi: string }[];
   events: SchoolEvent[];
   gradingRules: GradingRule[];
@@ -687,6 +739,7 @@ export interface SchoolState {
   config: SchoolConfig;
   students: Student[];
   admissions: AdmissionApplication[];
+  guardianClaimRequests: GuardianClaimRequest[];
   attendance: AttendanceRecord[];
   feeStructures: FeeStructure[];
   feeTransactions: FeeTransaction[];

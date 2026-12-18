@@ -76,7 +76,8 @@ service cloud.firestore {
           'email', 'principalName', 'activeSession', 'classes', 'sections',
           'classSubjects', 'attendanceCutoffTime', 'enableTransportModule',
           'enableLibraryModule', 'enableFoundationModule', 'collectAadhaar',
-          'unverifiedFields', 'holidays', 'events', 'gradingRules',
+          'unverifiedFields', 'campusProfile', 'governanceLeaders', 'factCheckClaims',
+          'holidays', 'events', 'gradingRules',
           'updatedBy', 'updatedAt'
         ])
         && data.schoolName is string && data.schoolName.size() >= 2 && data.schoolName.size() <= 160
@@ -94,6 +95,9 @@ service cloud.firestore {
         && data.activeSession is string && data.activeSession.size() >= 4 && data.activeSession.size() <= 20
         && (!('attendanceCutoffTime' in data) || (data.attendanceCutoffTime is string && data.attendanceCutoffTime.size() <= 10))
         && (!('unverifiedFields' in data) || (data.unverifiedFields is list && data.unverifiedFields.size() <= 30))
+        && (!('campusProfile' in data) || data.campusProfile is map)
+        && (!('governanceLeaders' in data) || (data.governanceLeaders is list && data.governanceLeaders.size() <= 10))
+        && (!('factCheckClaims' in data) || data.factCheckClaims is map)
         && data.updatedBy == request.auth.uid
         && data.updatedAt == request.time;
     }
@@ -251,6 +255,27 @@ service cloud.firestore {
         && data.createdAt == request.time;
     }
 
+    function isValidGuardianClaimRequest(data) {
+      return data.keys().hasAll(['id', 'guardianUid', 'guardianEmail', 'guardianName', 'identifierKind', 'identifierNormalized', 'dob', 'status', 'createdAt'])
+        && data.keys().hasOnly([
+          'id', 'guardianUid', 'guardianEmail', 'guardianName', 'identifierKind',
+          'identifierNormalized', 'identifierMasked', 'dob', 'matchedStudentId',
+          'status', 'notes', 'createdAt', 'reviewedBy', 'reviewedAt'
+        ])
+        && data.id is string && data.id.size() >= 2 && data.id.size() <= 60
+        && data.guardianUid is string && data.guardianUid.size() >= 1 && data.guardianUid.size() <= 128
+        && data.guardianEmail is string && data.guardianEmail.size() >= 3 && data.guardianEmail.size() <= 160
+        && data.guardianName is string && data.guardianName.size() >= 1 && data.guardianName.size() <= 120
+        && data.identifierKind in ['phone', 'student_id']
+        && data.identifierNormalized is string && data.identifierNormalized.size() >= 4 && data.identifierNormalized.size() <= 40
+        && (!('identifierMasked' in data) || (data.identifierMasked is string && data.identifierMasked.size() <= 40))
+        && data.dob is string && data.dob.size() == 10 && data.dob.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && (!('matchedStudentId' in data) || (data.matchedStudentId is string && data.matchedStudentId.size() <= 40))
+        && data.status in ['pending', 'approved', 'rejected']
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 240))
+        && data.createdAt is timestamp;
+    }
+
     function isValidAuditLog(data) {
       return data.keys().hasAll(['actorUid', 'actorRole', 'action', 'module', 'entityId', 'summary', 'createdAt'])
         && data.keys().hasOnly(['actorUid', 'actorRole', 'action', 'module', 'entityId', 'summary', 'createdAt'])
@@ -329,6 +354,25 @@ service cloud.firestore {
       allow create: if isSignedIn() && isValidId(applicationId) && isAdmissionsStaff()
         && incoming().studentName is string && incoming().applyingClass is string && incoming().createdAt is timestamp;
       allow update: if isSignedIn() && isValidId(applicationId) && isAdmissionsStaff();
+      allow delete: if false;
+    }
+
+    // Guardian Self-Onboarding Link Requests (Phone / Student-ID + DOB verified by office)
+    match /guardian_claim_requests/{claimId} {
+      allow get: if isSignedIn() && isValidId(claimId)
+        && (isAdmissionsStaff() || existing().guardianUid == request.auth.uid);
+      allow list: if isSignedIn()
+        && (isAdmissionsStaff() || resource.data.guardianUid == request.auth.uid);
+      allow create: if isSignedIn() && isValidId(claimId) && isValidGuardianClaimRequest(incoming())
+        && incoming().guardianUid == request.auth.uid
+        && incoming().status == 'pending'
+        && incoming().createdAt == request.time;
+      allow update: if isSignedIn() && isValidId(claimId) && isValidGuardianClaimRequest(incoming())
+        && isAdmissionsStaff()
+        && incoming().guardianUid == existing().guardianUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().reviewedAt == request.time
+        && incoming().status in ['pending', 'approved', 'rejected'];
       allow delete: if false;
     }
 

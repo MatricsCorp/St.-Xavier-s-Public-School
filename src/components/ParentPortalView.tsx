@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { BellRing, BookOpen, Calendar, CreditCard, ExternalLink, FileCheck, Printer, Send, ShieldCheck } from 'lucide-react';
+import { BellRing, BookOpen, Calendar, CheckCircle2, Clock, CreditCard, ExternalLink, FileCheck, Link2, Printer, Send, ShieldCheck, XCircle } from 'lucide-react';
 import { useTodayIST } from '../core/dateUtils';
 import { getEffectiveConsent, isServiceWindowActive } from '../core/notificationEngine';
+import { parseOnboardingIdentifier } from '../core/parentOnboardingEngine';
 import { calculateAttendancePercentage, calculateStudentFeeSummary, formatINR, getGuardianScopedPortfolio } from '../core/schoolEngine';
 import type { SchoolStore } from '../state/useSchoolStore';
 import type { PrintablePayload } from './PrintableDocumentModal';
@@ -11,6 +12,14 @@ interface Props {
   onPrint: (doc: PrintablePayload) => void;
 }
 
+function formatClaimTimestamp(val: unknown): string {
+  if (typeof val === 'string') return val.slice(0, 10);
+  if (val && typeof val === 'object' && 'toDate' in val && typeof (val as { toDate: () => Date }).toDate === 'function') {
+    return (val as { toDate: () => Date }).toDate().toISOString().slice(0, 10);
+  }
+  return '';
+}
+
 export function ParentPortalView({ store, onPrint }: Props) {
   const {
     state,
@@ -18,8 +27,10 @@ export function ParentPortalView({ store, onPrint }: Props) {
     activeGuardianId,
     setActiveGuardianId,
     activeRole,
+    firebaseUser,
     submitLeaveRequest,
     updateGuardianPreferences,
+    linkGuardianByPhoneOrStudentId,
     notify,
   } = store;
 
@@ -32,19 +43,178 @@ export function ParentPortalView({ store, onPrint }: Props) {
   const [selectedChildId, setSelectedChildId] = useState<string>(portfolio.children[0]?.studentId ?? '');
   const activeChild = portfolio.children.find((c) => c.studentId === selectedChildId) ?? portfolio.children[0];
 
+  // Guardian Phone / Student-ID linking state
+  const [showLinkPanel, setShowLinkPanel] = useState(false);
+  const [linkIdentifier, setLinkIdentifier] = useState('');
+  const [linkDob, setLinkDob] = useState('');
+  const [linkBusy, setLinkBusy] = useState(false);
+  const [linkFeedback, setLinkFeedback] = useState<{ ok: boolean; text: string } | null>(null);
+
   // Leave request form
   const todayIso = useTodayIST();
   const [leaveDate, setLeaveDate] = useState(todayIso);
   const [leaveReason, setLeaveReason] = useState('');
 
-  if (!activeChild) {
-    return (
-      <div className="bg-white border border-slate-200 rounded-xl p-8 text-center text-sm text-slate-600">
-        {language === 'hi'
-          ? 'इस अभिभावक खाते से कोई छात्र प्रोफ़ाइल जुड़ा नहीं मिला। कृपया विद्यालय कार्यालय से संपर्क करें।'
-          : 'No linked student profile found for this guardian account. Please contact the school office.'}
+  const myClaimRequests = (state.guardianClaimRequests ?? []).filter(
+    (c) => !firebaseUser || c.guardianUid === firebaseUser.uid
+  );
+
+  const handleLinkSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLinkFeedback(null);
+    const parsed = parseOnboardingIdentifier(linkIdentifier);
+    if (parsed.kind === 'invalid') {
+      setLinkFeedback({
+        ok: false,
+        text: language === 'hi' ? parsed.errorHi || 'अमान्य मोबाइल नंबर या विद्यार्थी ID।' : parsed.errorEn || 'Invalid identifier.',
+      });
+      return;
+    }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(linkDob.trim())) {
+      setLinkFeedback({
+        ok: false,
+        text: language === 'hi' ? 'कृपया सही जन्मतिथि चुनें।' : 'Please enter the exact Date of Birth.',
+      });
+      return;
+    }
+    setLinkBusy(true);
+    try {
+      const res = await linkGuardianByPhoneOrStudentId(parsed.normalized, linkDob.trim());
+      setLinkFeedback({ ok: res.ok, text: res.message });
+      if (res.ok) {
+        setLinkIdentifier('');
+        setLinkDob('');
+        if (res.matchedStudent) {
+          setSelectedChildId(res.matchedStudent.studentId);
+        }
+      }
+    } finally {
+      setLinkBusy(false);
+    }
+  };
+
+  const renderLinkChildCard = (compact = false) => (
+    <div className={`bg-white border border-slate-200 rounded-xl ${compact ? 'p-4' : 'p-6 sm:p-8 max-w-xl mx-auto'} space-y-4`}>
+      <div className="space-y-1">
+        <p className="text-xs font-bold uppercase tracking-wide text-[#1557C0] flex items-center gap-1.5">
+          <Link2 className="w-3.5 h-3.5" />
+          {language === 'hi' ? 'मोबाइल नंबर या विद्यार्थी ID से जोड़ें' : 'Link Child via Mobile Number or Student ID'}
+        </p>
+        <h3 className="text-base font-bold text-slate-900">
+          {activeChild
+            ? language === 'hi'
+              ? 'एक और बच्चे की प्रोफ़ाइल जोड़ें'
+              : 'Link Another Child to Your Family Account'
+            : language === 'hi'
+              ? 'अपने बच्चे की विद्यालय प्रोफ़ाइल सत्यापित करें'
+              : 'Connect Your Child’s School Profile'}
+        </h3>
+        <p className="text-xs text-slate-600 leading-relaxed">
+          {language === 'hi'
+            ? 'विद्यालय में पंजीकृत 10 अंकों का मोबाइल नंबर या विद्यार्थी ID (जैसे SXPS-2026-001) व जन्मतिथि दर्ज करें।'
+            : 'Enter your registered 10-digit mobile number or Student ID (e.g. SXPS-2026-001) along with your child’s Date of Birth.'}
+        </p>
       </div>
-    );
+
+      {linkFeedback && (
+        <div
+          role={linkFeedback.ok ? 'status' : 'alert'}
+          className={`rounded-lg border px-3.5 py-2.5 text-xs font-medium ${
+            linkFeedback.ok
+              ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
+              : 'bg-red-50 border-red-200 text-red-900'
+          }`}
+        >
+          {linkFeedback.text}
+        </div>
+      )}
+
+      <form onSubmit={(e) => void handleLinkSubmit(e)} noValidate className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+        <div>
+          <label htmlFor="portal-link-id" className="block text-xs font-semibold text-slate-700 mb-1">
+            {language === 'hi' ? 'मोबाइल या विद्यार्थी ID *' : 'Mobile or Student ID *'}
+          </label>
+          <input
+            id="portal-link-id"
+            type="text"
+            value={linkIdentifier}
+            onChange={(e) => setLinkIdentifier(e.target.value)}
+            placeholder="9826100999 or SXPS-2026-001"
+            className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg font-mono-tabular"
+            required
+          />
+        </div>
+        <div>
+          <label htmlFor="portal-link-dob" className="block text-xs font-semibold text-slate-700 mb-1">
+            {language === 'hi' ? 'जन्मतिथि (DOB) *' : 'Date of Birth *'}
+          </label>
+          <input
+            id="portal-link-dob"
+            type="date"
+            value={linkDob}
+            onChange={(e) => setLinkDob(e.target.value)}
+            className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg"
+            required
+          />
+        </div>
+        <button
+          type="submit"
+          disabled={linkBusy}
+          className="px-4 py-2 text-sm font-semibold text-white bg-[#1557C0] hover:bg-[#10459E] rounded-lg min-h-[40px] disabled:opacity-50 transition-colors"
+        >
+          {linkBusy
+            ? language === 'hi' ? 'जाँच हो रही है…' : 'Verifying…'
+            : language === 'hi' ? 'प्रोफ़ाइल जोड़ें' : 'Verify & Link Child'}
+        </button>
+      </form>
+
+      {myClaimRequests.length > 0 && (
+        <div className="pt-3 border-t border-slate-100 space-y-2">
+          <p className="text-xs font-semibold text-slate-700">
+            {language === 'hi' ? 'आपका हालिया लिंकिंग अनुरोध' : 'Your Family Linking Requests'}
+          </p>
+          <div className="space-y-1.5">
+            {myClaimRequests.slice(0, 4).map((claim) => (
+              <div
+                key={claim.id}
+                className="flex flex-wrap items-center justify-between gap-2 text-xs bg-slate-50 border border-slate-200 rounded-lg px-3 py-2"
+              >
+                <span className="font-mono-tabular text-slate-700">
+                  {claim.identifierKind === 'phone' ? 'Phone' : 'Student ID'}: {claim.identifierMasked} · DOB {claim.dob}
+                </span>
+                <span className="inline-flex items-center gap-1 font-semibold">
+                  {claim.status === 'pending' && (
+                    <span className="text-amber-700 inline-flex items-center gap-1">
+                      <Clock className="w-3.5 h-3.5" />
+                      {language === 'hi' ? 'कार्यालय स्वीकृति लंबित' : 'Pending Office Approval'}
+                    </span>
+                  )}
+                  {claim.status === 'approved' && (
+                    <span className="text-emerald-700 inline-flex items-center gap-1">
+                      <CheckCircle2 className="w-3.5 h-3.5" />
+                      Approved{claim.matchedStudentId ? ` (${claim.matchedStudentId})` : ''}
+                    </span>
+                  )}
+                  {claim.status === 'rejected' && (
+                    <span className="text-red-700 inline-flex items-center gap-1">
+                      <XCircle className="w-3.5 h-3.5" />
+                      {language === 'hi' ? 'अस्वीकृत — कार्यालय से संपर्क करें' : 'Rejected — Contact School Office'}
+                    </span>
+                  )}
+                  {formatClaimTimestamp(claim.createdAt) && (
+                    <span className="text-slate-400 font-normal ml-1">{formatClaimTimestamp(claim.createdAt)}</span>
+                  )}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+
+  if (!activeChild) {
+    return <div className="py-4">{renderLinkChildCard(false)}</div>;
   }
 
   const todayAtt = portfolio.attendance.find((a) => a.studentId === activeChild.studentId && a.date === todayIso);
@@ -132,25 +302,36 @@ export function ParentPortalView({ store, onPrint }: Props) {
             </h2>
           </div>
 
-          {activeRole !== 'guardian' && (
-            <div className="flex flex-wrap items-center gap-2 min-w-0">
-              <label htmlFor="guardian-preview-select" className="text-xs text-slate-500 whitespace-nowrap">Preview Family:</label>
-              <select
-                id="guardian-preview-select"
-                value={activeGuardianId}
-                onChange={(e) => {
-                  setActiveGuardianId(e.target.value);
-                  const nextKids = state.students.filter((s) => s.guardianId === e.target.value);
-                  setSelectedChildId(nextKids[0]?.studentId ?? '');
-                }}
-                className="w-full sm:w-auto max-w-full px-3 py-1.5 text-xs border border-slate-200 rounded-lg bg-white"
-              >
-                {guardianChoices.map(([id, label]) => (
-                  <option key={id} value={id}>{label}</option>
-                ))}
-              </select>
-            </div>
-          )}
+          <div className="flex flex-wrap items-center gap-2 min-w-0">
+            <button
+              type="button"
+              onClick={() => setShowLinkPanel((v) => !v)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#1557C0] bg-[#EEF5FF] hover:bg-[#DCEBFF] rounded-lg transition-colors min-h-[36px]"
+            >
+              <Link2 className="w-3.5 h-3.5" />
+              {language === 'hi' ? 'मोबाइल / छात्र ID से जोड़ें' : 'Link Child by Phone / ID'}
+            </button>
+
+            {activeRole !== 'guardian' && (
+              <>
+                <label htmlFor="guardian-preview-select" className="text-xs text-slate-500 whitespace-nowrap">Preview Family:</label>
+                <select
+                  id="guardian-preview-select"
+                  value={activeGuardianId}
+                  onChange={(e) => {
+                    setActiveGuardianId(e.target.value);
+                    const nextKids = state.students.filter((s) => s.guardianId === e.target.value);
+                    setSelectedChildId(nextKids[0]?.studentId ?? '');
+                  }}
+                  className="w-full sm:w-auto max-w-full px-3 py-1.5 text-xs border border-slate-200 rounded-lg bg-white"
+                >
+                  {guardianChoices.map(([id, label]) => (
+                    <option key={id} value={id}>{label}</option>
+                  ))}
+                </select>
+              </>
+            )}
+          </div>
         </div>
 
         {/* Multi-child selector */}
@@ -173,6 +354,8 @@ export function ParentPortalView({ store, onPrint }: Props) {
           </div>
         )}
       </div>
+
+      {showLinkPanel && renderLinkChildCard(true)}
 
       {/* First Screen At-a-Glance Summary (Simple, Large Typography for Rural Parents) */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">

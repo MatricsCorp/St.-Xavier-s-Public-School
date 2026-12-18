@@ -1,5 +1,5 @@
 # Operational Manuals, Training Guides & School Onboarding Checklist
-**Aarav National Public School, Nagarda, Chhattisgarh · Associated with A New Hope Welfare Foundation**
+**St. Xavier's Public School, I.T.I. Rampur, Korba, Chhattisgarh · Korba Development Educational Society**
 
 ---
 
@@ -25,7 +25,7 @@
 
 ## 3. अभिभावक उपयोग मार्गदर्शिका (Parent Usage Guide — Hindi)
 **प्रिय अभिभावक,**
-आरव नेशनल पब्लिक स्कूल, नगरदा में आपके बच्चे की पढ़ाई और जानकारी अब बिना किसी कठिन ऐप के उपलब्ध है:
+सेंट जेवियर्स पब्लिक स्कूल, कोरबा में आपके बच्चे की पढ़ाई और जानकारी अब बिना किसी कठिन ऐप के उपलब्ध है:
 - **यदि आपके पास स्मार्टफ़ोन और इंटरनेट है**: स्कूल द्वारा दिए गए लिंक से **अभिभावक पोर्टल (Parent Portal)** खोलें। पहली ही स्क्रीन पर आपको अपने बच्चे का नाम, कक्षा, आज की उपस्थिति, बकाया फीस, होमवर्क, आगामी परीक्षा और स्कूल सूचनाएं साफ़ दिखेंगी। यहीं से आप छुट्टी का आवेदन भी भेज सकते हैं।
 - **यदि आप केवल व्हाट्सएप (WhatsApp) चलाते हैं**: स्कूल से अनुपस्थिति, फीस रसीद, और ज़रूरी सूचना के सरल हिंदी संदेश सीधे व्हाट्सएप पर आएंगे।
 - **यदि आपके पास इंटरनेट नहीं है**: चिंता की कोई बात नहीं है। आपको SMS, फ़ोन कॉल, प्रिंटेड फीस रसीद, प्रिंटेड रिपोर्ट कार्ड और बच्चे की फिजिकल डायरी से पूरी जानकारी मिलती रहेगी। आप स्कूल कार्यालय में आकर स्टाफ़ की मदद से सभी कार्य करवा सकते हैं।
@@ -39,19 +39,21 @@
 
 ---
 
-## 5. Deployment & Backup Instructions
+## 5. Deployment, Secrets & Super Admin Handoff
 - **Build & Start**: Run `npm run build` followed by `npm start` (`node server.ts` on Port 3000).
-- **Environment Secrets**: Set `GEMINI_API_KEY` in Settings > Secrets. Add `WHATSAPP_API_TOKEN`, `SMS_GATEWAY_API_KEY`, and `UPI_MERCHANT_VPA` when activating live external messaging.
+- **Required Server Secrets**: Set a strong random `PORTAL_LINK_SECRET` (at least 16 characters; the server refuses to start without it) and `GEMINI_API_KEY` in environment variables/Secrets. Add `WHATSAPP_API_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN`, `SMS_GATEWAY_API_KEY`, and `UPI_MERCHANT_VPA` when activating live external messaging.
+- **Super Admin Ownership Handoff (Go-Live)**: Before production launch, replace the temporary bootstrap email (`upendra.matrix@gmail.com`) in `src/firebase.ts` (`BOOTSTRAPPED_SUPER_ADMIN_EMAIL`) and `firestore.rules` with the Principal's official verified Google account, create that user's `/users/{uid}` `super_admin` record, and redeploy `firestore.rules`.
+- **Shared Office Computer Safety**: Always click **Sign Out** when leaving an office terminal; signing out clears cached school records and offline drafts from browser storage automatically.
 - **Backup Routine**: Download weekly JSON/CSV exports from **Reports & Exports** and store copies offline in the school office + enable Firestore scheduled backups in Google Cloud Console.
 
 ---
 
 ## 6. School Onboarding Checklist
-- [ ] Verify School Name, Address, Affiliation/Trust details, and Active Session in **Settings**
-- [ ] Confirm active class list (Nursery through Class 8+) and sections
+- [ ] Verify School Name, Address, Affiliation/Society details, leadership names, contact numbers, and Active Session in **Settings**
+- [ ] Confirm active class list (Nursery through Class 12) and sections
 - [ ] Configure class-wise monthly/quarterly/annual fee structures & concessions
 - [ ] Confirm grading scale and pass marks per class level
-- [ ] Register Principal, Accountant, Office Staff, and Class Teacher accounts & roles
+- [ ] Register Principal, Accountant, Office Staff, and Class Teacher accounts & roles (and complete Super Admin handoff)
 - [ ] Import or enter initial student roster with guardian phone numbers & preferred channel (WhatsApp / SMS / Call / Print)
 - [ ] Test printing a sample Fee Receipt, Report Card, Student ID Card, and Hindi Notice on the school printer
 - [ ] Optional: Activate DLT SMS / WhatsApp Business API credentials and run a live test message

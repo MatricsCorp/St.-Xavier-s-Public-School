@@ -6,10 +6,14 @@ import curriculumSportsImg from '../assets/images/curriculum_sports_3d_179718633
 import curriculumSteamImg from '../assets/images/curriculum_steam_3d_1797186339751.jpg';
 import earlyYearsImg from '../assets/images/early_years_activity_1797037942283.jpg';
 import heritageCampusHeroImg from '../assets/images/sxps_heritage_campus_hero_1797560432341.jpg';
-import heroCampusImg from '../assets/images/anps_nagarda_campus_hero_1797484861724.jpg';
 import libraryMonographImg from '../assets/images/sxps_library_monograph_1797560423765.jpg';
 import steamRoboticsLabImg from '../assets/images/sxps_steam_robotics_lab_1797560425993.jpg';
 import { validateNewsletterEmail } from '../core/landingHelpers';
+import {
+  getEffectiveCampusFacts,
+  getEffectiveLeaders,
+  summarizeFactCheckStatus,
+} from '../core/factCheckEngine';
 import {
   DEFAULT_LANDING_VARIANT_ID,
   getLandingVariantSpec,
@@ -89,6 +93,8 @@ export function useLandingController({
   const [newsletterSubscribed, setNewsletterSubscribed] = useState<string | null>(null);
 
   const variantSpec: LandingVariantSpec = useMemo(() => getLandingVariantSpec(variantId), [variantId]);
+  const campusFacts = useMemo(() => getEffectiveCampusFacts(state.config), [state.config]);
+  const factCheckSummary = useMemo(() => summarizeFactCheckStatus(state.config), [state.config]);
 
   const setVariantId = useCallback((nextId: LandingVariantId) => {
     const resolved = resolveLandingVariantId(nextId);
@@ -184,14 +190,14 @@ export function useLandingController({
         id: 'steam',
         titleEn: 'CBSE Academics & STEAM',
         titleHi: 'सीबीएसई शिक्षा एवं STEAM',
-        subtitleEn: 'Maths, Biology, Computer Science & 7 dedicated labs',
-        subtitleHi: 'गणित, जीव विज्ञान, कंप्यूटर साइंस और 7 प्रयोगशालाएँ',
+        subtitleEn: `Maths, Biology, Computer Science & ${campusFacts.labsCount} dedicated labs`,
+        subtitleHi: `गणित, जीव विज्ञान, कंप्यूटर साइंस और ${campusFacts.labsCount} प्रयोगशालाएँ`,
         detailsEn:
           'From Nursery to Class XII, students build deep conceptual mastery across Science (Maths & Biology), Commerce, Humanities, and Computer Science through interdisciplinary real-world projects and national-level exam preparation.',
         detailsHi:
           'नर्सरी से कक्षा 12 तक विद्यार्थी गणित, जीव विज्ञान, वाणिज्य, कला एवं कंप्यूटर विज्ञान के साथ अंतर्विषयक प्रोजेक्ट व राष्ट्रीय स्तर की परीक्षाओं की तैयारी करते हैं।',
-        highlightsEn: ['Maths, Biology, Commerce & Humanities', '7 Science & Computer Labs', 'Real-World Problem Solving'],
-        highlightsHi: ['गणित, बायो, कॉमर्स व आर्ट्स संकाय', '7 विज्ञान व कंप्यूटर प्रयोगशालाएँ', 'राष्ट्रीय परीक्षा एवं प्रोजेक्ट तैयारी'],
+        highlightsEn: ['Maths, Biology, Commerce & Humanities', `${campusFacts.labsCount} Science & Computer Labs`, 'Real-World Problem Solving'],
+        highlightsHi: ['गणित, बायो, कॉमर्स व आर्ट्स संकाय', `${campusFacts.labsCount} विज्ञान व कंप्यूटर प्रयोगशालाएँ`, 'राष्ट्रीय परीक्षा एवं प्रोजेक्ट तैयारी'],
         bgHex: '#BDE8E1',
         borderClass: 'border-[#A7DDD4]',
         accentTextClass: 'text-[#156577]',
@@ -220,14 +226,14 @@ export function useLandingController({
         id: 'sports',
         titleEn: 'Sports, Library & Wellness',
         titleHi: 'खेल, पुस्तकालय एवं स्वास्थ्य',
-        subtitleEn: '12,909 sq.m. campus, 260 sq.m. library & athletics',
-        subtitleHi: '12,909 वर्ग मी. परिसर, 260 वर्ग मी. पुस्तकालय व खेलकूद',
+        subtitleEn: `${campusFacts.campusAreaSqm} sq.m. campus, ${campusFacts.libraryAreaSqm} sq.m. library & athletics`,
+        subtitleHi: `${campusFacts.campusAreaSqm} वर्ग मी. परिसर, ${campusFacts.libraryAreaSqm} वर्ग मी. पुस्तकालय व खेलकूद`,
         detailsEn:
-          'A spacious 12,909 sq.m. campus at I.T.I. Rampur with 62 classrooms, a 260 sq.m. library, inter-house sports meets, yoga assemblies, and verified student safety & health records.',
+          `A spacious ${campusFacts.campusAreaSqm} sq.m. campus at I.T.I. Rampur with ${campusFacts.classroomsCount} classrooms, a ${campusFacts.libraryAreaSqm} sq.m. library, inter-house sports meets, yoga assemblies, and verified student safety & health records.`,
         detailsHi:
-          'आई.टी.आई. रामपुर में 12,909 वर्ग मी. परिसर, 62 कक्षाएँ, 260 वर्ग मी. पुस्तकालय, अंतर-हाउस खेलकूद, योग और नियमित स्वास्थ्य परीक्षण।',
-        highlightsEn: ['Inter-House Sports & Yoga', '260 sq.m. School Library', 'Campus Safety & Health Care'],
-        highlightsHi: ['अंतर-हाउस खेल व योग अभ्यास', '260 वर्ग मी. समृद्ध पुस्तकालय', 'सुरक्षित परिवहन व स्वास्थ्य रिकॉर्ड'],
+          `आई.टी.आई. रामपुर में ${campusFacts.campusAreaSqm} वर्ग मी. परिसर, ${campusFacts.classroomsCount} कक्षाएँ, ${campusFacts.libraryAreaSqm} वर्ग मी. पुस्तकालय, अंतर-हाउस खेलकूद, योग और नियमित स्वास्थ्य परीक्षण।`,
+        highlightsEn: ['Inter-House Sports & Yoga', `${campusFacts.libraryAreaSqm} sq.m. School Library`, 'Campus Safety & Health Care'],
+        highlightsHi: ['अंतर-हाउस खेल व योग अभ्यास', `${campusFacts.libraryAreaSqm} वर्ग मी. समृद्ध पुस्तकालय`, 'सुरक्षित परिवहन व स्वास्थ्य रिकॉर्ड'],
         bgHex: '#E0CAD7',
         borderClass: 'border-[#D2B6C7]',
         accentTextClass: 'text-[#8C3762]',
@@ -235,7 +241,7 @@ export function useLandingController({
         imageAlt: '3D Pixar illustration of an orange basketball and golden championship trophy with glowing motion swirl',
       },
     ],
-    []
+    [campusFacts]
   );
 
   const campusLifeCards = useMemo(
@@ -243,8 +249,8 @@ export function useLandingController({
       {
         id: 'playground',
         imageSrc: campusPlaygroundImg,
-        titleEn: '12,909 sq.m. Campus & Outdoor Sports',
-        titleHi: '12,909 वर्ग मी. परिसर एवं खेल मैदान',
+        titleEn: `${campusFacts.campusAreaSqm} sq.m. Campus & Outdoor Sports`,
+        titleHi: `${campusFacts.campusAreaSqm} वर्ग मी. परिसर एवं खेल मैदान`,
         descEn: 'Outdoor football and athletics turf, basketball courts, landscaped courtyards, and Ritambhara annual cultural assemblies at I.T.I. Rampur.',
         descHi: 'आई.टी.आई. रामपुर परिसर के फुटबॉल व खेल मैदान, हरित प्रांगण और ऋतंभरा वार्षिक समारोह की झलक देखें।',
         isVideoTrigger: true,
@@ -263,50 +269,50 @@ export function useLandingController({
       {
         id: 'lab',
         imageSrc: classroomImg,
-        titleEn: '7 Laboratories & 260 sq.m. Library',
-        titleHi: '7 प्रयोगशालाएँ एवं 260 वर्ग मी. पुस्तकालय',
-        descEn: '62 well-ventilated classrooms, dedicated Science & Computer laboratories, and a 260 sq.m. reading library supporting Class I–XII.',
-        descHi: '62 हवादार कक्षाएँ, विज्ञान व कंप्यूटर प्रयोगशालाएँ और कक्षा 1 से 12 के लिए 260 वर्ग मी. पुस्तकालय।',
+        titleEn: `${campusFacts.labsCount} Laboratories & ${campusFacts.libraryAreaSqm} sq.m. Library`,
+        titleHi: `${campusFacts.labsCount} प्रयोगशालाएँ एवं ${campusFacts.libraryAreaSqm} वर्ग मी. पुस्तकालय`,
+        descEn: `${campusFacts.classroomsCount} well-ventilated classrooms, dedicated Science & Computer laboratories, and a ${campusFacts.libraryAreaSqm} sq.m. reading library supporting Class I–XII.`,
+        descHi: `${campusFacts.classroomsCount} हवादार कक्षाएँ, विज्ञान व कंप्यूटर प्रयोगशालाएँ और कक्षा 1 से 12 के लिए ${campusFacts.libraryAreaSqm} वर्ग मी. पुस्तकालय।`,
         isVideoTrigger: false,
         galleryIdx: 1,
       },
     ],
-    []
+    [campusFacts]
   );
 
   const galleryItems: CampusGalleryItem[] = useMemo(
     () => [
       {
-        src: heritageCampusHeroImg || heroCampusImg,
-        title: isHi ? 'सेंट जेवियर्स पब्लिक स्कूल, कोरबा प्रांगण' : "St. Xavier's Public School, Korba Campus",
+        src: heritageCampusHeroImg,
+        title: isHi ? 'सेंट जेवियर्स पब्लिक स्कूल, कोरबा प्रांगण (प्रदर्शनात्मक चित्र)' : "St. Xavier's Public School, Korba Campus (Illustrative)",
         caption: isHi
-          ? 'आई.टी.आई. रामपुर, कोरबा (छत्तीसगढ़) में 12,909 वर्ग मी. विस्तृत एवं सुरक्षित परिसर।'
-          : '12,909 sq.m. CBSE Senior Secondary campus at I.T.I. Rampur, Korba, Chhattisgarh.',
-        tag: isHi ? 'परिसर' : 'Campus',
+          ? 'आई.टी.आई. रामपुर, कोरबा परिसर का प्रदर्शनात्मक दृश्य — वास्तविक विद्यालय फ़ोटो प्रबंधन की स्वीकृति पर जोड़ी जाएँगी।'
+          : 'Illustrative campus concept at I.T.I. Rampur, Korba — actual campus photography & area figures pending school confirmation.',
+        tag: isHi ? 'प्रदर्शनात्मक · परिसर' : 'Illustrative · Campus',
       },
       {
         src: steamRoboticsLabImg || classroomImg,
-        title: isHi ? '7 विज्ञान, रोबोटिक्स एवं कंप्यूटर प्रयोगशालाएँ' : '7 Science, Robotics & Computing Labs',
+        title: isHi ? 'विज्ञान एवं कंप्यूटर प्रयोगशालाएँ (प्रदर्शनात्मक चित्र)' : 'Science & Computing Labs (Illustrative)',
         caption: isHi
-          ? '135 वर्ग मी. प्रयोगात्मक विंग में भौतिकी, रसायन, जीव विज्ञान, कंप्यूटर साइंस व इलेक्ट्रॉनिक्स कार्यशाला।'
-          : '135 sq.m. specialized wing equipped with electronics workbenches, computing terminals, microscopes, and chemistry labs.',
-        tag: isHi ? 'प्रयोगशाला' : 'STEM & AI',
+          ? 'भौतिकी, रसायन, जीव विज्ञान एवं कंप्यूटर प्रयोगशालाओं का प्रदर्शनात्मक दृश्य (विद्यालय पुष्टि उपरांत अद्यतन)।'
+          : 'Illustrative laboratory concept representing Physics, Chemistry, Biology & Computer facilities pending school confirmation.',
+        tag: isHi ? 'प्रदर्शनात्मक · प्रयोगशाला' : 'Illustrative · Labs',
       },
       {
         src: libraryMonographImg || earlyYearsImg,
-        title: isHi ? '260 वर्ग मी. पुस्तकालय एवं पठन कक्ष' : '260 sq.m. School Library & Reading Hall',
+        title: isHi ? 'पुस्तकालय एवं पठन कक्ष (प्रदर्शनात्मक चित्र)' : 'School Library & Reading Hall (Illustrative)',
         caption: isHi
-          ? 'नर्सरी से कक्षा 12 के विद्यार्थियों के लिए संदर्भ पुस्तकें, पत्रिकाएँ और शांत अध्ययन कक्ष।'
-          : 'Curated academic volumes, reference collections, and calm reading tables for Nursery–Class XII.',
-        tag: isHi ? 'पुस्तकालय' : 'Library',
+          ? 'नर्सरी से कक्षा 12 के विद्यार्थियों के लिए पठन कक्ष की प्रदर्शनात्मक झलक — वास्तविक फ़ोटो शीघ्र।'
+          : 'Illustrative reading hall preview for Nursery–Class XII — real school library photography to be supplied by the school.',
+        tag: isHi ? 'प्रदर्शनात्मक · पुस्तकालय' : 'Illustrative · Library',
       },
       {
         src: campusPlaygroundImg,
-        title: isHi ? 'खेल मैदान, एथलेटिक्स एवं सह-पाठ्यक्रम परिसर' : 'Outdoor Athletics & Co-Curricular Grounds',
+        title: isHi ? 'खेल मैदान एवं सह-पाठ्यक्रम गतिविधि (प्रदर्शनात्मक)' : 'Outdoor Athletics & Playgrounds (Illustrative)',
         caption: isHi
-          ? 'आई.टी.आई. रामपुर परिसर में बास्केटबॉल, फुटबॉल, योग एवं अंतर-हाउस खेल प्रशिक्षण।'
-          : 'Structured basketball, football, athletics, and wellness sessions across our 12,909 sq.m. Korba campus.',
-        tag: isHi ? 'खेल व स्वास्थ्य' : 'Athletics',
+          ? 'खेल मैदान एवं सह-पाठ्यक्रम गतिविधियों का प्रदर्शनात्मक दृश्य (सैंपल डिज़ाइन डेमो)।'
+          : 'Illustrative preview of basketball, football, and athletics activities for the design proposal.',
+        tag: isHi ? 'प्रदर्शनात्मक · खेल' : 'Illustrative · Athletics',
       },
     ],
     [isHi]
@@ -337,37 +343,8 @@ export function useLandingController({
   const cleanPrincipalName = state.config.principalName.replace(/\s*\([^)]*\)/g, '').trim();
 
   const leaders: LeaderEntry[] = useMemo(
-    () => [
-      {
-        name: 'Pramod Jha',
-        roleEn: 'Chairman & Founder',
-        roleHi: 'अध्यक्ष एवं संस्थापक',
-        noteEn: 'Korba Development Educational Society',
-        noteHi: 'कोरबा डेवलपमेंट एजुकेशनल सोसाइटी',
-      },
-      {
-        name: 'Pranjal Jha',
-        roleEn: 'Director',
-        roleHi: 'निदेशक (Director)',
-        noteEn: 'Institutional Vision & Digital Modernization',
-        noteHi: 'शैक्षणिक एवं डिजिटल आधुनिकीकरण',
-      },
-      {
-        name: 'Dr. D.K. Anand',
-        roleEn: 'Manager',
-        roleHi: 'प्रबंधक (Manager)',
-        noteEn: 'Campus Administration & Compliance',
-        noteHi: 'परिसर प्रशासन एवं अनुपालन',
-      },
-      {
-        name: cleanPrincipalName || 'Rita Mukherjee',
-        roleEn: 'Principal',
-        roleHi: 'प्राचार्या (Principal)',
-        noteEn: 'CBSE Academic Leadership (Nursery – XII)',
-        noteHi: 'सीबीएसई शैक्षणिक नेतृत्व (नर्सरी – XII)',
-      },
-    ],
-    [cleanPrincipalName]
+    () => getEffectiveLeaders(state.config),
+    [state.config]
   );
 
   const navLinks = useMemo(
@@ -464,6 +441,8 @@ export function useLandingController({
     telHref,
     mailHref,
     cleanPrincipalName,
+    campusFacts,
+    factCheckSummary,
   };
 }
 

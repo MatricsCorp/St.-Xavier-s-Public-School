@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ArrowRight, ArrowUpRight, CheckCircle2, MapPin, Phone, Users } from 'lucide-react';
 import { getTodayIST } from '../core/dateUtils';
+import { getEffectiveCampusFacts } from '../core/factCheckEngine';
 import { validateIndianWhatsappPhone } from '../core/manualShareEngine';
 import type { SchoolStore } from '../state/useSchoolStore';
 import type { AdmissionApplication } from '../types/school';
@@ -26,6 +27,7 @@ export function LandingAdmissionsAndPortals({
   subtitleOverride,
 }: Props) {
   const { state, language, submitPublicAdmissionEnquiry } = store;
+  const campusFacts = getEffectiveCampusFacts(state.config);
 
   const [studentName, setStudentName] = useState('');
   const [dob, setDob] = useState('');
@@ -391,8 +393,8 @@ export function LandingAdmissionsAndPortals({
                       </p>
                       <p className="text-xs text-[#526B84] mt-0.5 leading-relaxed">
                         {isHi
-                          ? 'दैनिक गृहकार्य, परीक्षा समय-सारणी, स्कूल कैलेंडर और आधिकारिक परिपत्र देखें।'
-                          : 'Access homework updates, exam schedules, school calendar & official circulars (verified sign-in).'}
+                          ? 'दैनिक गृहकार्य, परीक्षा समय-सारणी और आधिकारिक परिपत्र देखें — Google या पंजीकृत मोबाइल / विद्यार्थी ID से जुड़ें।'
+                          : 'Access attendance, homework, fee receipts & circulars — link via Google Sign-In, Registered Phone, or Student ID.'}
                       </p>
                     </div>
                   </div>
@@ -413,8 +415,8 @@ export function LandingAdmissionsAndPortals({
                       </p>
                       <p className="text-xs text-[#526B84] mt-0.5 leading-relaxed">
                         {isHi
-                          ? 'सोमवार–शनिवार 7 विज्ञान लैब, पुस्तकालय व कक्षाओं के भ्रमण हेतु कॉल करें।'
-                          : 'Visit I.T.I. Rampur, Korba to tour our 7 science labs, 260 sq.m. library & sports grounds.'}
+                          ? `सोमवार–शनिवार ${campusFacts.labsCount} विज्ञान लैब, ${campusFacts.libraryAreaSqm} वर्ग मी. पुस्तकालय व कक्षाओं के भ्रमण हेतु कॉल करें।`
+                          : `Visit I.T.I. Rampur, Korba to tour our ${campusFacts.labsCount} science labs, ${campusFacts.libraryAreaSqm} sq.m. library & sports grounds.`}
                       </p>
                     </div>
                   </div>
@@ -431,8 +433,8 @@ export function LandingAdmissionsAndPortals({
                     </p>
                     <p className="text-xs text-[#526B84] leading-relaxed">
                       {isHi
-                        ? 'संबद्धता क्र. 3330048 · विद्यालय कोड 15245 · नर्सरी से कक्षा XII (स्था. 2001)।'
-                        : 'Affiliation No. 3330048 · School Code 15245 · Nursery through Class XII (Est. 2001).'}
+                        ? `संबद्धता क्र. ${campusFacts.cbseAffiliationNo} · विद्यालय कोड ${campusFacts.schoolCode} · नर्सरी से कक्षा XII (स्था. ${campusFacts.foundedYear})।`
+                        : `Affiliation No. ${campusFacts.cbseAffiliationNo} · School Code ${campusFacts.schoolCode} · Nursery through Class XII (Est. ${campusFacts.foundedYear}).`}
                     </p>
                   </div>
                 </div>

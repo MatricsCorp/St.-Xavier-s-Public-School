@@ -1,4 +1,4 @@
-# Project Audit — Aarav National Public School Operating System
+# Project Audit — St. Xavier's Public School, Korba Operating System
 
 ## Executive Summary
 Initial repository inspection confirmed a blank Vite 8 + React 19 + TypeScript + Tailwind CSS v4 starter template (`src/App.tsx` rendering an empty `<div></div>`) with no existing school ERP modules, database schema, authentication, or backend routes.
@@ -16,5 +16,5 @@ Initial repository inspection confirmed a blank Vite 8 + React 19 + TypeScript +
 
 ## Preservation & Migration Notes
 - Zero pre-existing student/financial data existed in the repository; no destructive migration required.
-- Existing Vite asset-copy plugin and Tailwind v4 setup in `vite.config.ts` and `src/index.css` are preserved intact.
-- Institutional details (exact active classes beyond Nursery–Class 8, session dates, fee slabs, grading rules, signatory names, transport/library activation) are intentionally configurable and flagged as **Requires Institutional Confirmation** in School Settings.
+- Tailwind v4 setup (`src/index.css`), Vite route splitting, and PWA offline support (`vite.config.ts`) are configured for production deployment.
+- Institutional details (exact active classes beyond Nursery–Class 12, session dates, fee slabs, grading rules, leadership names, phone numbers, campus measurements, and signatories) are intentionally configurable and flagged as **Requires Institutional Confirmation** in School Settings.

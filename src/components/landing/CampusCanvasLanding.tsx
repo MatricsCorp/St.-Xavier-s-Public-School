@@ -99,6 +99,7 @@ export function CampusCanvasLanding({ controller, spec, store, onEnterWorkspace,
     telHref,
     mailHref,
     cleanPrincipalName,
+    campusFacts,
   } = controller;
 
   const heroSectionRef = useRef<HTMLElement | null>(null);
@@ -130,6 +131,18 @@ export function CampusCanvasLanding({ controller, spec, store, onEnterWorkspace,
   return (
     <MotionConfig reducedMotion="user">
       <div id="top" className="min-h-screen bg-[#F4F9FD] text-[#1A2E4C] overflow-x-clip">
+        {/* DESIGN DEMO STRIP */}
+        <div
+          role="note"
+          className="min-h-8 py-1.5 bg-[#14263D] text-[#D7E6F5] px-4 flex items-center justify-center text-center text-[11px] sm:text-xs leading-snug border-b border-white/10"
+        >
+          <p>
+            {isHi
+              ? 'मैट्रिक्स कॉर्पोरेशन द्वारा सैंपल डेटा के साथ डिज़ाइन डेमो। यह विद्यालय की आधिकारिक वेबसाइट नहीं है।'
+              : 'Design demo by Matrics Corporation, with sample data. Not the school’s official website.'}
+          </p>
+        </div>
+
         {/* TOP NAVIGATION BAR */}
         <header className="sticky top-0 z-30 h-[72px] bg-white/95 border-b border-[#E3EDF6] shadow-[0_4px_24px_-12px_rgba(26,46,76,0.08)]">
           <div className="max-w-[1280px] h-full mx-auto px-3.5 sm:px-6 lg:px-8 flex items-center justify-between gap-2 sm:gap-4 lg:gap-8">
@@ -359,10 +372,15 @@ export function CampusCanvasLanding({ controller, spec, store, onEnterWorkspace,
                   <div className="relative w-full max-w-[650px] animate-float-slow">
                     <ResilientImage
                       src={heroCampusDioramaImg}
-                      alt="Isometric illustrated campus diorama showcasing STEAM laboratories, arts studios, and joyful learning"
+                      alt="Illustrative isometric campus artwork showcasing laboratories, arts studios, and classrooms"
                       fallbackTitle="St. Xavier's Public School Campus"
                       className="w-full h-auto select-none"
                     />
+                    <p className="text-center text-[11px] text-[#526B84] mt-1">
+                      {isHi
+                        ? 'प्रदर्शनात्मक 3D चित्रण (डिज़ाइन प्रस्ताव · सैंपल डेटा)'
+                        : 'Illustrative 3D concept art for design proposal'}
+                    </p>
                   </div>
                 </motion.div>
               </div>
@@ -573,6 +591,13 @@ export function CampusCanvasLanding({ controller, spec, store, onEnterWorkspace,
                         ))}
                       </tbody>
                     </table>
+                    {campusFacts.showFeeDisclaimerNote && (
+                      <p className="mt-3 pt-2.5 border-t border-[#EBF3FA] text-[11px] text-[#526B84]">
+                        {isHi
+                          ? 'प्रस्तावनात्मक शुल्क तालिका — अंतिम सत्र शुल्क एवं किस्त सूचना विद्यालय कार्यालय द्वारा जारी परिपत्र के अनुसार मान्य होगी।'
+                          : 'Indicative annual schedule for management preview — final session fee circulars and installment timelines are issued directly by the school office.'}
+                      </p>
+                    )}
                   </div>
                 )}
               </div>
@@ -610,8 +635,8 @@ export function CampusCanvasLanding({ controller, spec, store, onEnterWorkspace,
                 </h2>
                 <p className="text-sm sm:text-base text-[#526B84]">
                   {isHi
-                    ? 'आई.टी.आई. रामपुर, कोरबा परिसर में 62 कक्षाएँ, 7 प्रयोगशालाएँ, 260 वर्ग मी. पुस्तकालय और विद्यार्थी रचनात्मकता'
-                    : '62 classrooms, 7 laboratories, a 260 sq.m. library, and vibrant student culture at I.T.I. Rampur, Korba.'}
+                    ? `आई.टी.आई. रामपुर, कोरबा परिसर में ${campusFacts.classroomsCount} कक्षाएँ, ${campusFacts.labsCount} प्रयोगशालाएँ व ${campusFacts.libraryAreaSqm} वर्ग मी. पुस्तकालय (प्रदर्शनात्मक चित्र — वास्तविक फ़ोटो विद्यालय स्वीकृति पर)`
+                    : `Illustrative campus previews highlighting ${campusFacts.classroomsCount} classrooms, ${campusFacts.labsCount} labs, and ${campusFacts.libraryAreaSqm} sq.m. library (real school photos & figures to be confirmed with management).`}
                 </p>
               </div>
 
@@ -755,26 +780,26 @@ export function CampusCanvasLanding({ controller, spec, store, onEnterWorkspace,
                   </p>
                   <h3 className="font-display text-2xl font-extrabold text-[#1A2E4C]">
                     {isHi
-                      ? '25वाँ स्थापना वर्ष · सीबीएसई संबद्धता क्र. 3330048 · कोड 15245'
-                      : '25th Anniversary Year · CBSE Affiliation 3330048 · Code 15245'}
+                      ? `25वाँ स्थापना वर्ष · सीबीएसई संबद्धता क्र. ${campusFacts.cbseAffiliationNo} · कोड ${campusFacts.schoolCode}`
+                      : `25th Anniversary Year · CBSE Affiliation ${campusFacts.cbseAffiliationNo} · Code ${campusFacts.schoolCode}`}
                   </h3>
                   <p className="text-sm text-[#486581] leading-relaxed">
                     {isHi
-                      ? 'आई.टी.आई. रामपुर, कोरबा में 12,909 वर्ग मीटर परिसर, 62 कक्षाएँ, 7 प्रयोगशालाएँ, 260 वर्ग मी. पुस्तकालय और 90 अनुभवी शिक्षकों के साथ नर्सरी से कक्षा 12 तक गुणवत्तापूर्ण शिक्षण।'
-                      : 'Mandatory CBSE disclosures reflect 12,909 sq.m. of campus infrastructure at I.T.I. Rampur, Korba with 62 classrooms, 7 laboratories (135 sq.m.), a 260 sq.m. library, and 90 teachers.'}
+                      ? `सार्वजनिक अभिलेख एवं प्रस्तावित विवरण (${campusFacts.campusAreaSqm} वर्ग मी. परिसर, ${campusFacts.classroomsCount} कक्षाएँ, ${campusFacts.labsCount} प्रयोगशालाएँ/${campusFacts.labAreaSqm} वर्ग मी., ${campusFacts.libraryAreaSqm} वर्ग मी. पुस्तकालय व ${campusFacts.facultyCount} शिक्षक) — विद्यालय प्रबंधन द्वारा सत्यापित विवरण।`
+                      : `Campus highlights (${campusFacts.campusAreaSqm} sq.m. campus, ${campusFacts.classroomsCount} classrooms, ${campusFacts.labsCount} laboratories / ${campusFacts.labAreaSqm} sq.m., ${campusFacts.libraryAreaSqm} sq.m. library, and ${campusFacts.facultyCount} faculty) managed directly through School Settings.`}
                   </p>
                 </div>
 
                 <div className="lg:col-span-6 grid grid-cols-2 sm:grid-cols-4 gap-3">
                   <div className="bg-white rounded-2xl border border-[#DFECF6] p-4">
                     <p className="text-[11px] font-semibold text-[#526B84]">{isHi ? 'सीबीएसई संबद्धता' : 'CBSE Code'}</p>
-                    <p className="font-mono-tabular text-sm font-extrabold text-[#1A2E4C] mt-1">3330048</p>
-                    <p className="text-[11px] text-[#526B84]">Code {state.config.schoolCode || '15245'}</p>
+                    <p className="font-mono-tabular text-sm font-extrabold text-[#1A2E4C] mt-1">{campusFacts.cbseAffiliationNo}</p>
+                    <p className="text-[11px] text-[#526B84]">Code {campusFacts.schoolCode}</p>
                   </div>
                   <div className="bg-white rounded-2xl border border-[#DFECF6] p-4">
                     <p className="text-[11px] font-semibold text-[#526B84]">{isHi ? 'परिसर व पुस्तकालय' : 'Campus & Lib'}</p>
-                    <p className="font-mono-tabular text-sm font-extrabold text-[#215568] mt-1">12,909 m²</p>
-                    <p className="text-[11px] text-[#526B84]">260 m² Library</p>
+                    <p className="font-mono-tabular text-sm font-extrabold text-[#215568] mt-1">{campusFacts.campusAreaSqm} m²</p>
+                    <p className="text-[11px] text-[#526B84]">{campusFacts.libraryAreaSqm} m² Library</p>
                   </div>
                   <div className="bg-white rounded-2xl border border-[#DFECF6] p-4">
                     <p className="text-[11px] font-semibold text-[#526B84] flex items-center gap-1">
@@ -782,7 +807,7 @@ export function CampusCanvasLanding({ controller, spec, store, onEnterWorkspace,
                       <span>{isHi ? 'कक्षा स्तर' : 'Grade Span'}</span>
                     </p>
                     <p className="text-sm font-extrabold text-[#1A2E4C] mt-1">{isHi ? 'नर्सरी – XII' : 'Nursery – XII'}</p>
-                    <p className="text-[11px] text-[#526B84]">Est. 2001</p>
+                    <p className="text-[11px] text-[#526B84]">Est. {campusFacts.foundedYear}</p>
                   </div>
                   <div className="bg-white rounded-2xl border border-[#DFECF6] p-4">
                     <p className="text-[11px] font-semibold text-[#526B84] flex items-center gap-1">
@@ -790,7 +815,7 @@ export function CampusCanvasLanding({ controller, spec, store, onEnterWorkspace,
                       <span>{isHi ? 'सत्र' : 'Session'}</span>
                     </p>
                     <p className="font-mono-tabular text-sm font-extrabold text-[#1A2E4C] mt-1">{state.config.activeSession}</p>
-                    <p className="text-[11px] text-[#526B84]">Valid till 2030</p>
+                    <p className="text-[11px] text-[#526B84]">Valid till {campusFacts.affiliationValidUntil}</p>
                   </div>
                 </div>
               </div>
@@ -807,8 +832,8 @@ export function CampusCanvasLanding({ controller, spec, store, onEnterWorkspace,
                   </div>
                   <p className="text-xs font-medium text-[#526B84]">
                     {isHi
-                      ? 'श्रद्धेय संस्थापिका स्व. श्रीमती बबली झा की पावन स्मृति में'
-                      : 'In Loving Remembrance of Founder Smt. Babli Jha'}
+                      ? `संस्थापिका ${campusFacts.founderMemorialNameHi} की स्मृति में · नाम व पदनाम विद्यालय सेटिंग्स से संपादनीय`
+                      : `In Loving Remembrance of Founder ${campusFacts.founderMemorialName} · Managed via School Settings`}
                   </p>
                 </div>
 
@@ -848,8 +873,8 @@ export function CampusCanvasLanding({ controller, spec, store, onEnterWorkspace,
                 </h2>
                 <p className="text-sm sm:text-base text-[#526B84]">
                   {isHi
-                    ? 'विद्यालय कैलेंडर के प्रमुख उत्सव एवं प्रधानाचार्य द्वारा जारी नवीनतम परिपत्र'
-                    : 'Mark your family calendar for upcoming school showcases and live printable circulars.'}
+                    ? 'विद्यालय कैलेंडर एवं परिपत्र झलक (सैंपल तिथियाँ व विवरण प्रबंधन द्वारा पुष्टिकरण अधीन)'
+                    : 'Sample school calendar showcases and printable circulars (event dates subject to official school calendar confirmation).'}
                 </p>
               </div>
 
@@ -1014,8 +1039,8 @@ export function CampusCanvasLanding({ controller, spec, store, onEnterWorkspace,
 
                 <p className="text-xs sm:text-[13px] text-[#C8E1EB] leading-relaxed max-w-xs">
                   {isHi
-                    ? 'कोरबा डेवलपमेंट एजुकेशनल सोसाइटी द्वारा संचालित सीबीएसई उच्चतर माध्यमिक विद्यालय (नर्सरी से कक्षा 12) · संबद्धता क्र. 3330048।'
-                    : 'CBSE Senior Secondary institution (Nursery – Class XII) in Korba, Chhattisgarh · Affiliation No. 3330048 · School Code 15245 · Est. 2001.'}
+                    ? `${state.config.foundationName} द्वारा संचालित सीबीएसई उच्चतर माध्यमिक विद्यालय (नर्सरी से कक्षा 12) · संबद्धता क्र. ${campusFacts.cbseAffiliationNo}।`
+                    : `CBSE Senior Secondary institution (Nursery – Class XII) in Korba, Chhattisgarh · Affiliation No. ${campusFacts.cbseAffiliationNo} · School Code ${campusFacts.schoolCode} · Est. ${campusFacts.foundedYear}.`}
                 </p>
 
                 <div className="space-y-2 pt-1 text-xs text-[#DCEEF5]">
@@ -1197,7 +1222,9 @@ export function CampusCanvasLanding({ controller, spec, store, onEnterWorkspace,
           <div className="bg-[#173F4E] border-t border-white/10">
             <div className="max-w-[1220px] mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-wrap items-center justify-between gap-3 text-[11px] sm:text-xs text-[#A9CBD8]">
               <span>
-                © {new Date().getFullYear()} {state.config.schoolName} · {state.config.location}
+                {isHi
+                  ? 'मैट्रिक्स कॉर्पोरेशन द्वारा डिज़ाइन डेमो। सभी कक्षा, शुल्क, कार्यक्रम तिथियाँ, फ़ोन नंबर व क्षेत्रफल आँकड़े सैंपल/पुष्टिकरण अधीन हैं। यह विद्यालय की आधिकारिक वेबसाइट नहीं है।'
+                  : 'Design demo by Matrics Corporation, with sample data. Infrastructure figures, leadership listings, event dates, and phone numbers are pending confirmation by school management. Not the school’s official website.'}
               </span>
               <span>{state.config.foundationName}</span>
             </div>

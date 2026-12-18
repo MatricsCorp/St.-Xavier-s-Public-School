@@ -1,4 +1,4 @@
-import { Languages } from 'lucide-react';
+import { CheckCircle2, ClipboardCheck, Languages } from 'lucide-react';
 import { LANDING_VARIANT_LIST, type LandingVariantId } from '../../core/landingVariants';
 import type { Language } from '../../types/school';
 
@@ -7,6 +7,9 @@ interface Props {
   onSelectVariant: (id: LandingVariantId) => void;
   language: Language;
   onToggleLanguage: () => void;
+  factCheckConfirmed?: number;
+  factCheckTotal?: number;
+  onOpenFactCheck?: () => void;
 }
 
 export function LandingProposalBar({
@@ -14,8 +17,12 @@ export function LandingProposalBar({
   onSelectVariant,
   language,
   onToggleLanguage,
+  factCheckConfirmed = 0,
+  factCheckTotal = 12,
+  onOpenFactCheck,
 }: Props) {
   const isHi = language === 'hi';
+  const allConfirmed = factCheckTotal > 0 && factCheckConfirmed >= factCheckTotal;
 
   return (
     <div
@@ -33,8 +40,30 @@ export function LandingProposalBar({
               ·
             </span>
             <span className="hidden md:inline text-slate-400">
-              {isHi ? '3 थीम व लेआउट विकल्प' : 'Compare 3 themes, layouts & content editions'}
+              {isHi ? '3 थीम तुलना एवं तथ्य-जाँच' : '3 themes · Live School OS fact-check sync'}
             </span>
+            {onOpenFactCheck && (
+              <button
+                type="button"
+                onClick={onOpenFactCheck}
+                className={`hidden sm:inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-semibold rounded border transition-colors whitespace-nowrap ${
+                  allConfirmed
+                    ? 'bg-emerald-950/70 text-emerald-300 border-emerald-700 hover:bg-emerald-900/70'
+                    : 'bg-amber-950/70 text-amber-300 border-amber-700/80 hover:bg-amber-900/70'
+                }`}
+              >
+                {allConfirmed ? (
+                  <CheckCircle2 className="w-3 h-3" />
+                ) : (
+                  <ClipboardCheck className="w-3 h-3" />
+                )}
+                <span>
+                  {isHi
+                    ? `तथ्य-जाँच ${factCheckConfirmed}/${factCheckTotal}`
+                    : `Fact-check ${factCheckConfirmed}/${factCheckTotal}`}
+                </span>
+              </button>
+            )}
           </div>
 
           <button

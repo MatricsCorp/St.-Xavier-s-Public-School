@@ -1,4 +1,4 @@
-# Implementation Roadmap — Aarav National Public School OS
+# Implementation Roadmap — St. Xavier's Public School, Korba OS
 
 ## Phase 1: Foundation, Governance & Security (Completed)
 - Firebase Firestore + Auth provisioning & hardened Eight-Pillar `firestore.rules`
@@ -26,8 +26,9 @@
 - Isolated **A New Hope Welfare Foundation** Welfare Ledger
 - Bilingual Hindi/English Gemini AI School Assistant (`/api/ai/assistant`, confirmation-gated)
 
-## Phase 5: Live School Rollout & Future Enhancements
-1. Confirm school institutional parameters in Settings (classes, fees, grading scale, holidays, signatories).
-2. Activate Indian DLT-registered SMS & WhatsApp Business Cloud API credentials in Secrets.
-3. Train Class Teachers on 2-minute mobile attendance workflow and Office Staff on assisted admissions/receipts.
-4. Enable automated cloud GCS backups and periodic RBAC access reviews.
+## Phase 5: Live School Rollout & Ownership Handoff
+1. Confirm school institutional parameters in Settings (classes, fees, grading scale, holidays, leadership names, contact numbers, and signatories).
+2. Transfer bootstrap `super_admin` ownership from `upendra.matrix@gmail.com` in `src/firebase.ts` and `firestore.rules` to the Principal's official verified Google account and redeploy `firestore.rules`.
+3. Provision required server secrets (`PORTAL_LINK_SECRET`, `GEMINI_API_KEY`) and optionally activate Indian DLT-registered SMS & WhatsApp Business Cloud API credentials.
+4. Train Class Teachers on 2-minute mobile attendance workflow and Office Staff on assisted admissions/receipts.
+5. Enable automated cloud GCS backups and periodic RBAC access reviews.
