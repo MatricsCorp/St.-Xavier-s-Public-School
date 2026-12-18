@@ -1,0 +1,8 @@
+{
+  "name": "Xt. Xavier\u0027s Public School OS",
+  "description": "Bilingual Digital School Operating System for Xt. Xavier\u0027s Public School OS Korba, Chhattisgarh — unified admissions, attendance, fees, exams, parent portal, automation, and welfare management.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
