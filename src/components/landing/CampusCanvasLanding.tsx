@@ -375,6 +375,7 @@ export function CampusCanvasLanding({ controller, spec, store, onEnterWorkspace,
                       alt="Illustrative isometric campus artwork showcasing laboratories, arts studios, and classrooms"
                       fallbackTitle="St. Xavier's Public School Campus"
                       className="w-full h-auto select-none"
+                      loading="eager"
                     />
                     <p className="text-center text-[11px] text-[#526B84] mt-1">
                       {isHi

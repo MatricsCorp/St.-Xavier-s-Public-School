@@ -830,12 +830,20 @@ export function injectQuery(url) {
     });
   }
 
-  httpServer.listen(PORT, '0.0.0.0', () => {
-    console.log(`St. Xavier's Public School, Korba OS listening on http://0.0.0.0:${PORT}`);
-  });
+  if (process.env.VERCEL !== '1') {
+    httpServer.listen(PORT, '0.0.0.0', () => {
+      console.log(`St. Xavier's Public School, Korba OS listening on http://0.0.0.0:${PORT}`);
+    });
+  }
+
+  return app;
 }
 
-createServer().catch((error) => {
-  console.error('Failed to start server:', error);
-  process.exit(1);
-});
+export default createServer;
+
+if (process.env.VERCEL !== '1') {
+  createServer().catch((error) => {
+    console.error('Failed to start server:', error);
+    process.exit(1);
+  });
+}

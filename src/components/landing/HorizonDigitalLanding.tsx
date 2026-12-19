@@ -557,13 +557,22 @@ export function HorizonDigitalLanding({ controller, store, onEnterWorkspace }: P
           <div className="hdx-stage-glow hdx-glow" />
           <div className="hdx-stage" />
           <div className="hdx-reflection">
-            <img src="/assets/xavier-landing/img/burst-sm.webp" alt="" />
+            <img
+              src="/assets/xavier-landing/img/burst.webp"
+              srcSet="/assets/xavier-landing/img/burst-sm.webp 820w, /assets/xavier-landing/img/burst.webp 1500w"
+              sizes="(max-width: 860px) 118vw, 57vw"
+              loading="lazy"
+              decoding="async"
+              alt=""
+            />
           </div>
           <img
             className="hdx-burst"
             src="/assets/xavier-landing/img/burst.webp"
             srcSet="/assets/xavier-landing/img/burst-sm.webp 820w, /assets/xavier-landing/img/burst.webp 1500w"
             sizes="(max-width: 860px) 118vw, 57vw"
+            fetchPriority="high"
+            decoding="async"
             alt=""
           />
           <svg className="hdx-burst__crest" viewBox="0 0 100 116">

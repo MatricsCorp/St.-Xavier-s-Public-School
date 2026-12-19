@@ -247,9 +247,11 @@ export function useSchoolStore() {
   }, []);
 
   useEffect(() => {
-    void testConnection();
     const unsub = onAuthStateChanged(auth, async (u) => {
       setFirebaseUser(u);
+      if (u) {
+        void testConnection();
+      }
       if (!u) {
         if (wasSignedInRef.current) {
           clearSignedInSessionData();

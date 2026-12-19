@@ -1,13 +1,21 @@
+import { lazy, Suspense } from 'react';
 import type { AppOverlayId } from '../core/navigationEngine';
 import { useLandingController } from '../hooks/useLandingController';
 import type { SchoolStore } from '../state/useSchoolStore';
 import type { NavSection } from './DashboardView';
-import { CampusCanvasLanding } from './landing/CampusCanvasLanding';
-import { CampusInMotionLanding } from './landing/CampusInMotionLanding';
-import { HorizonDigitalLanding } from './landing/HorizonDigitalLanding';
 import { LandingProposalBar } from './landing/LandingProposalBar';
 import { GalleryLightboxModal, VirtualTourModal } from './LandingModals';
 import type { PrintablePayload } from './PrintableDocumentModal';
+
+const CampusCanvasLanding = lazy(() =>
+  import('./landing/CampusCanvasLanding').then((m) => ({ default: m.CampusCanvasLanding }))
+);
+const CampusInMotionLanding = lazy(() =>
+  import('./landing/CampusInMotionLanding').then((m) => ({ default: m.CampusInMotionLanding }))
+);
+const HorizonDigitalLanding = lazy(() =>
+  import('./landing/HorizonDigitalLanding').then((m) => ({ default: m.HorizonDigitalLanding }))
+);
 
 interface Props {
   store: SchoolStore;
@@ -75,31 +83,37 @@ export function LandingPageView({
         />
       )}
 
-      {variantId === 'campus_in_motion' ? (
-        <CampusInMotionLanding
-          controller={controller}
-          spec={variantSpec}
-          store={store}
-          onEnterWorkspace={onEnterWorkspace}
-          onPrint={onPrint}
-        />
-      ) : variantId === 'horizon_digital_campus' ? (
-        <HorizonDigitalLanding
-          controller={controller}
-          spec={variantSpec}
-          store={store}
-          onEnterWorkspace={onEnterWorkspace}
-          onPrint={onPrint}
-        />
-      ) : (
-        <CampusCanvasLanding
-          controller={controller}
-          spec={variantSpec}
-          store={store}
-          onEnterWorkspace={onEnterWorkspace}
-          onPrint={onPrint}
-        />
-      )}
+      <Suspense
+        fallback={
+          <div className="min-h-screen bg-[#F4F8FF]" aria-busy="true" aria-label="Loading campus view" />
+        }
+      >
+        {variantId === 'campus_in_motion' ? (
+          <CampusInMotionLanding
+            controller={controller}
+            spec={variantSpec}
+            store={store}
+            onEnterWorkspace={onEnterWorkspace}
+            onPrint={onPrint}
+          />
+        ) : variantId === 'horizon_digital_campus' ? (
+          <HorizonDigitalLanding
+            controller={controller}
+            spec={variantSpec}
+            store={store}
+            onEnterWorkspace={onEnterWorkspace}
+            onPrint={onPrint}
+          />
+        ) : (
+          <CampusCanvasLanding
+            controller={controller}
+            spec={variantSpec}
+            store={store}
+            onEnterWorkspace={onEnterWorkspace}
+            onPrint={onPrint}
+          />
+        )}
+      </Suspense>
 
       <VirtualTourModal
         open={tourOpen}
