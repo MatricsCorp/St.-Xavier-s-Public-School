@@ -44,7 +44,7 @@ test('parseVariantFromSearch extracts ?variant= from URL query strings accuratel
 test('getLandingVariantSpec and formatVariantCopy interpolate academic session cleanly', () => {
   const motion = getLandingVariantSpec('motion');
   assert.equal(motion.themeTone, 'motion');
-  assert.equal(motion.hero.headlineLine1En, 'The day never');
+  assert.equal(motion.hero.headlineLine1En, 'Built for curious');
   assert.equal(formatVariantCopy(motion.admissionsSection.kickerEn, '2026-27'), 'Admissions Open 2026-27 · Nursery – Class IX & Class XI');
 
   const campus = getLandingVariantSpec('campus_canvas');

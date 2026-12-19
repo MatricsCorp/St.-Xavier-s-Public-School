@@ -1665,3 +1665,90 @@
   .hdx-brand__name { font-size: 22px; }
   .hdx-brand__place { font-size: 10.5px; }
 }
+
+/* =========================================================
+   Design 02: Campus in Motion — Xavier Emerald & Forest
+   Strictly scoped to .mh-root so Designs 01 & 03 are untouched
+   ========================================================= */
+.mh-root {
+  --cim-canvas: #FFFFFF;
+  --cim-surface: #F3F7F4;
+  --cim-surface-alt: #E9F0EB;
+  --cim-ink: #0A2417;
+  --cim-muted: #3E5649;
+  --cim-subtle: #5C7367;
+  --cim-border: #D8E2DC;
+  --cim-emerald: #0D6A3B;
+  --cim-emerald-hover: #09522D;
+  --cim-emerald-bright: #18A058;
+  --cim-forest: #062B19;
+  --cim-forest-deep: #041E11;
+  --cim-gold: #E4BE54;
+  font-family: 'DM Sans', 'Noto Sans Devanagari', system-ui, -apple-system, sans-serif;
+  color: var(--cim-ink);
+  background-color: var(--cim-canvas);
+}
+
+.mh-root .font-tech-display {
+  font-family: 'Bricolage Grotesque', 'Noto Sans Devanagari', system-ui, sans-serif;
+  text-wrap: balance;
+}
+
+.mh-root .font-dm {
+  font-family: 'DM Sans', 'Noto Sans Devanagari', system-ui, -apple-system, sans-serif;
+}
+
+.mh-root .cim-slant-frame {
+  clip-path: polygon(10% 0, 100% 0, 90% 100%, 0% 100%);
+}
+
+.mh-root .cim-slant-frame-tight {
+  clip-path: polygon(7% 0, 100% 0, 93% 100%, 0% 100%);
+}
+
+.mh-root .cim-slant-edge-right {
+  clip-path: polygon(11% 0, 100% 0, 100% 100%, 0% 100%);
+}
+
+.mh-root .cim-sports-diag {
+  clip-path: polygon(22% 0, 100% 0, 100% 100%, 0% 100%);
+}
+
+.mh-root .cim-bottom-slant-lines {
+  background-image:
+    linear-gradient(175deg, transparent 78%, rgba(13, 106, 59, 0.08) 78.2%, rgba(13, 106, 59, 0.08) 81%, transparent 81.2%),
+    linear-gradient(175deg, transparent 84%, rgba(228, 190, 84, 0.28) 84.2%, rgba(228, 190, 84, 0.28) 86%, transparent 86.2%);
+}
+
+.mh-root .dt-grid-bg {
+  background-image:
+    linear-gradient(to right, rgba(6, 43, 25, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(6, 43, 25, 0.04) 1px, transparent 1px);
+  background-size: 56px 56px;
+}
+
+.mh-root :focus-visible {
+  outline: 2px solid #0D6A3B;
+  outline-offset: 2px;
+}
+
+.mh-root input[type='range'].mh-slider::-webkit-slider-thumb {
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  background: #18A058;
+  border: 2px solid #FFFFFF;
+  box-shadow: 0 2px 8px rgba(13, 106, 59, 0.5);
+  cursor: pointer;
+}
+
+.mh-root input[type='range'].mh-slider::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  background: #18A058;
+  border: 2px solid #FFFFFF;
+  box-shadow: 0 2px 8px rgba(13, 106, 59, 0.5);
+  cursor: pointer;
+}

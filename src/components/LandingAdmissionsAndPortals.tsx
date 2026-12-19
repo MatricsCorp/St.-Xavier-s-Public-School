@@ -107,49 +107,61 @@ export function LandingAdmissionsAndPortals({
   const isHorizon = variantTone === 'horizon';
 
   const sectionBgClass = isMotion
-    ? 'bg-[#EAE8DF] border-t border-[#D6D3C7]'
+    ? 'bg-[#F3F7F4] border-t border-[#D8E2DC] text-[#0A2417]'
     : isHorizon
       ? 'bg-[#F3F6F2] border-t border-[#D5DED7]'
       : 'bg-gradient-to-b from-[#F4F9FD] to-[#EBF5FB]';
 
   const cardSurfaceClass = isMotion
-    ? 'bg-[#F5F4EE] rounded-lg border border-[#D6D3C7]'
+    ? 'bg-white rounded-2xl border border-[#D8E2DC] shadow-[0_12px_36px_-22px_rgba(6,43,25,0.16)]'
     : isHorizon
       ? 'bg-white rounded-xl border border-[#D5DED7] shadow-sm'
       : 'bg-white rounded-[28px] border border-[#DFECF6] shadow-[0_14px_40px_-18px_rgba(26,46,76,0.14)]';
 
   const portalWrapperClass = isMotion
-    ? 'bg-[#F5F4EE] rounded-lg border border-[#D6D3C7] p-6 space-y-4'
+    ? 'bg-[#062B19] text-white rounded-2xl border border-[#145334] p-6 sm:p-8 space-y-5'
     : isHorizon
       ? 'bg-white rounded-xl border border-[#D5DED7] p-6 space-y-4 shadow-sm'
       : 'bg-white rounded-[24px] border border-[#DFECF6] p-6 space-y-4 shadow-[0_12px_32px_-16px_rgba(26,46,76,0.1)]';
 
   const headingFontClass = isMotion
-    ? 'font-athletic font-bold text-[#0E2F26]'
+    ? 'font-tech-display font-bold text-[#0A2417] tracking-[-0.03em] leading-[1.08]'
     : isHorizon
       ? 'font-display font-extrabold text-[#083024]'
       : 'font-display font-extrabold text-[#1A2E4C]';
-  const kickerColorClass = isMotion ? 'text-[#0E2F26]' : isHorizon ? 'text-[#0D4D3B]' : 'text-[#F25C38]';
+  const kickerColorClass = isMotion
+    ? 'font-mono-tabular text-xs font-medium text-[#0D6A3B]'
+    : isHorizon
+      ? 'text-[#0D4D3B]'
+      : 'text-[#F25C38]';
   const submitBtnClass = isMotion
-    ? 'bg-[#F2B441] hover:bg-[#E0A12C] !text-[#0E2F26] rounded-md'
+    ? 'bg-[#0D6A3B] hover:bg-[#09522D] !text-white rounded-lg shadow-sm'
     : isHorizon
       ? 'bg-[#083024] hover:bg-[#0D4D3B] text-white rounded-lg'
       : 'bg-gradient-to-r from-[#FF784E] to-[#F25C38] hover:from-[#F76A3F] hover:to-[#E24E2A] text-white rounded-full shadow-[0_10px_24px_rgba(242,92,56,0.28)]';
 
+  const inputClass = isMotion
+    ? 'w-full px-3.5 py-2.5 text-sm bg-[#F8FAF8] border border-[#D8E2DC] rounded-lg text-[#0A2417] focus:bg-white focus:outline-none focus:border-[#0D6A3B] focus:ring-2 focus:ring-emerald-100'
+    : 'w-full px-4 py-2.5 text-sm bg-[#F6FAFD] border border-[#D4E4F2] rounded-xl text-[#1A2E4C] focus:bg-white focus:outline-none focus:border-[#215568]';
+
+  const labelClass = isMotion
+    ? 'block font-dm text-xs font-semibold text-[#1A3828] mb-1.5'
+    : 'block text-xs font-bold text-[#1A2E4C] mb-1.5';
+
   return (
-    <section id="admissions" className={`relative py-16 lg:py-20 ${sectionBgClass}`}>
-      <div className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="text-center max-w-2xl mx-auto mb-12 space-y-2.5">
-          <p className={`text-xs font-bold tracking-wide ${kickerColorClass}`}>
+    <section id={isMotion ? 'admissions-desk' : 'admissions'} className={`relative py-16 sm:py-20 lg:py-24 ${sectionBgClass}`}>
+      <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-10">
+        <div className={isMotion ? 'max-w-2xl mb-12 space-y-3' : 'text-center max-w-2xl mx-auto mb-12 space-y-2.5'}>
+          <p className={isMotion ? kickerColorClass : `text-xs font-bold tracking-wide ${kickerColorClass}`}>
             {kickerOverride ??
               (isHi
                 ? `प्रवेश सत्र ${state.config.activeSession} · नर्सरी – कक्षा IX एवं कक्षा XI प्रवेश खुला है`
                 : `Admissions ${state.config.activeSession} · Open for Nursery – Class IX & Class XI`)}
           </p>
-          <h2 className={`text-3xl sm:text-4xl tracking-tight ${headingFontClass}`}>
+          <h2 className={`${isMotion ? 'text-[30px] sm:text-[42px]' : 'text-3xl sm:text-4xl tracking-tight'} ${headingFontClass}`}>
             {titleOverride ?? (isHi ? 'ऑनलाइन प्रवेश पूछताछ एवं डिजिटल पोर्टल' : 'Start Your Admission Enquiry')}
           </h2>
-          <p className="text-sm sm:text-base text-[#526B84] leading-relaxed">
+          <p className={`text-sm sm:text-base leading-relaxed ${isMotion ? 'font-dm text-[#3E5649]' : 'text-[#526B84]'}`}>
             {subtitleOverride ??
               (isHi
                 ? 'अपना आवेदन सीधे आई.टी.आई. रामपुर, कोरबा कार्यालय के प्रवेश इनबॉक्स में भेजें या अभिभावक, शिक्षक व प्रशासन पोर्टल खोलें।'
@@ -163,22 +175,22 @@ export function LandingAdmissionsAndPortals({
             {submittedApp ? (
               <div className="space-y-5 py-2" data-testid="enquiry-confirmation">
                 <div className="flex items-start gap-3">
-                  <CheckCircle2 className="w-6 h-6 text-emerald-600 shrink-0 mt-0.5" />
+                  <CheckCircle2 className={`w-6 h-6 shrink-0 mt-0.5 ${isMotion ? 'text-[#0D6A3B]' : 'text-emerald-600'}`} />
                   <div className="space-y-1">
-                    <p className="text-xs font-bold text-emerald-700">
+                    <p className={`text-xs font-bold ${isMotion ? 'text-[#0D6A3B]' : 'text-emerald-700'}`}>
                       {isHi ? 'प्रवेश पूछताछ सुरक्षित रूप से दर्ज हुई' : 'Admission Enquiry Saved & Office Alerted'}
                     </p>
-                    <h3 className="font-display text-2xl font-extrabold text-[#1A2E4C]">
+                    <h3 className={`text-2xl ${isMotion ? 'font-tech-display font-bold text-[#0A2417]' : 'font-display font-extrabold text-[#1A2E4C]'}`}>
                       {submittedApp.studentName} — {submittedApp.applyingClass}
                     </h3>
-                    <p className="text-sm text-[#486581]">
+                    <p className={`text-sm ${isMotion ? 'text-[#3E5649]' : 'text-[#486581]'}`}>
                       {isHi ? 'आवेदन क्रमांक:' : 'Application Reference:'}{' '}
-                      <strong className="font-mono-tabular text-[#1A2E4C]">{submittedApp.applicationNo}</strong>
+                      <strong className={`font-mono-tabular ${isMotion ? 'text-[#0A2417]' : 'text-[#1A2E4C]'}`}>{submittedApp.applicationNo}</strong>
                     </p>
                   </div>
                 </div>
 
-                <p className="text-sm text-[#486581] leading-relaxed">
+                <p className={`text-sm leading-relaxed ${isMotion ? 'text-[#3E5649]' : 'text-[#486581]'}`}>
                   {isHi
                     ? 'आपकी पूछताछ विद्यालय के ऑनलाइन डेटाबेस में सुरक्षित हो गई है और कोरबा कार्यालय को अलर्ट भेज दिया गया है। सत्यापन के लिए कर्मचारी शीघ्र संपर्क करेंगे।'
                     : 'Your enquiry has been recorded in the school’s cloud admissions inbox and an instant alert has been raised for the I.T.I. Rampur, Korba admissions desk.'}
@@ -188,14 +200,22 @@ export function LandingAdmissionsAndPortals({
                   <button
                     type="button"
                     onClick={() => setSubmittedApp(null)}
-                    className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-bold text-white bg-[#215568] hover:bg-[#194454] rounded-full transition-colors whitespace-nowrap shrink-0 min-h-[44px]"
+                    className={`inline-flex items-center gap-2 px-5 py-2.5 text-sm font-bold transition-colors whitespace-nowrap shrink-0 min-h-[44px] ${
+                      isMotion
+                        ? 'text-white bg-[#0D6A3B] hover:bg-[#09522D] rounded-lg'
+                        : 'text-white bg-[#215568] hover:bg-[#194454] rounded-full'
+                    }`}
                   >
                     <span>{isHi ? 'नया आवेदन भरें' : 'Submit Another Enquiry'}</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => onEnterWorkspace('parent_portal')}
-                    className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-[#1A2E4C] bg-[#EEF6FC] hover:bg-[#DCEAF7] rounded-full transition-colors whitespace-nowrap shrink-0 min-h-[44px]"
+                    className={`inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold transition-colors whitespace-nowrap shrink-0 min-h-[44px] ${
+                      isMotion
+                        ? 'text-[#0A2417] border border-[#D8E2DC] hover:bg-[#F3F7F4] rounded-lg'
+                        : 'text-[#1A2E4C] bg-[#EEF6FC] hover:bg-[#DCEAF7] rounded-full'
+                    }`}
                   >
                     <span>{isHi ? 'अभिभावक पोर्टल खोलें' : 'Open Parent Portal'}</span>
                     <ArrowRight className="w-4 h-4" />
@@ -204,15 +224,19 @@ export function LandingAdmissionsAndPortals({
               </div>
             ) : (
               <form onSubmit={handleEnquirySubmit} noValidate className="space-y-5">
-                <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-black/5">
                   <div>
-                    <h3 className="font-display text-xl font-extrabold text-[#1A2E4C]">
+                    <h3 className={isMotion ? 'font-tech-display text-2xl font-bold text-[#0A2417] leading-tight tracking-[-0.02em]' : 'font-display text-xl font-extrabold text-[#1A2E4C]'}>
                       {isHi ? 'प्रवेश पूछताछ फ़ॉर्म' : 'Admission Enquiry Form'}
                     </h3>
-                    <p className="text-xs text-[#526B84] mt-0.5">
-                      {isHi
-                        ? 'तारांकित (*) जानकारी और जन्मतिथि अनिवार्य है · आधार अनिवार्य नहीं'
-                        : 'Fields marked * including Date of Birth are required · Aadhaar is never mandatory'}
+                    <p className={`text-xs mt-1 ${isMotion ? 'font-dm text-[#5C7367]' : 'text-[#526B84]'}`}>
+                      {isMotion
+                        ? isHi
+                          ? 'DOB अनिवार्य · आधार वैकल्पिक'
+                          : 'DOB required · Aadhaar optional'
+                        : isHi
+                          ? 'तारांकित (*) जानकारी और जन्मतिथि अनिवार्य है · आधार अनिवार्य नहीं'
+                          : 'Fields marked * including Date of Birth are required · Aadhaar is never mandatory'}
                     </p>
                   </div>
                 </div>
@@ -220,7 +244,7 @@ export function LandingAdmissionsAndPortals({
                 {formError && (
                   <div
                     role="alert"
-                    className="px-4 py-3 text-xs font-semibold text-red-900 bg-red-50 border border-red-200 rounded-2xl"
+                    className={`px-4 py-3 text-xs font-semibold text-red-900 bg-red-50 border border-red-200 ${isMotion ? 'rounded-lg' : 'rounded-2xl'}`}
                   >
                     {formError}
                   </div>
@@ -228,7 +252,7 @@ export function LandingAdmissionsAndPortals({
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label htmlFor="enq-student-name" className="block text-xs font-bold text-[#1A2E4C] mb-1.5">
+                    <label htmlFor="enq-student-name" className={labelClass}>
                       {isHi ? 'छात्र / छात्रा का पूरा नाम *' : 'Student Full Name *'}
                     </label>
                     <input
@@ -237,13 +261,13 @@ export function LandingAdmissionsAndPortals({
                       value={studentName}
                       onChange={(e) => setStudentName(e.target.value)}
                       placeholder={isHi ? 'उदा. रोहन साहू' : 'e.g. Rohan Sahu'}
-                      className="w-full px-4 py-2.5 text-sm bg-[#F6FAFD] border border-[#D4E4F2] rounded-xl text-[#1A2E4C] focus:bg-white focus:outline-none focus:border-[#215568]"
+                      className={inputClass}
                       required
                     />
                   </div>
 
                   <div>
-                    <label htmlFor="enq-dob" className="block text-xs font-bold text-[#1A2E4C] mb-1.5">
+                    <label htmlFor="enq-dob" className={labelClass}>
                       {isHi ? 'जन्मतिथि (Date of Birth) *' : 'Date of Birth *'}
                     </label>
                     <input
@@ -252,20 +276,20 @@ export function LandingAdmissionsAndPortals({
                       value={dob}
                       max={maxDob}
                       onChange={(e) => setDob(e.target.value)}
-                      className="w-full px-4 py-2.5 text-sm bg-[#F6FAFD] border border-[#D4E4F2] rounded-xl text-[#1A2E4C] focus:bg-white focus:outline-none focus:border-[#215568]"
+                      className={inputClass}
                       required
                     />
                   </div>
 
                   <div>
-                    <label htmlFor="enq-class" className="block text-xs font-bold text-[#1A2E4C] mb-1.5">
+                    <label htmlFor="enq-class" className={labelClass}>
                       {isHi ? 'प्रवेश हेतु कक्षा *' : 'Applying for Class *'}
                     </label>
                     <select
                       id="enq-class"
                       value={applyingClass}
                       onChange={(e) => setApplyingClass(e.target.value)}
-                      className="w-full px-4 py-2.5 text-sm bg-[#F6FAFD] border border-[#D4E4F2] rounded-xl text-[#1A2E4C] focus:bg-white focus:outline-none focus:border-[#215568]"
+                      className={inputClass}
                     >
                       {state.config.classes.map((cls) => (
                         <option key={cls} value={cls}>
@@ -276,7 +300,7 @@ export function LandingAdmissionsAndPortals({
                   </div>
 
                   <div>
-                    <label htmlFor="enq-guardian-name" className="block text-xs font-bold text-[#1A2E4C] mb-1.5">
+                    <label htmlFor="enq-guardian-name" className={labelClass}>
                       {isHi ? 'पिता / माता / अभिभावक का नाम *' : 'Parent / Guardian Name *'}
                     </label>
                     <input
@@ -285,13 +309,13 @@ export function LandingAdmissionsAndPortals({
                       value={guardianName}
                       onChange={(e) => setGuardianName(e.target.value)}
                       placeholder={isHi ? 'उदा. महेश कुमार साहू' : 'e.g. Mahesh Kumar Sahu'}
-                      className="w-full px-4 py-2.5 text-sm bg-[#F6FAFD] border border-[#D4E4F2] rounded-xl text-[#1A2E4C] focus:bg-white focus:outline-none focus:border-[#215568]"
+                      className={inputClass}
                       required
                     />
                   </div>
 
                   <div>
-                    <label htmlFor="enq-phone" className="block text-xs font-bold text-[#1A2E4C] mb-1.5">
+                    <label htmlFor="enq-phone" className={labelClass}>
                       {isHi ? '10 अंकों का मोबाइल नंबर *' : '10-Digit Mobile Number *'}
                     </label>
                     <input
@@ -301,13 +325,13 @@ export function LandingAdmissionsAndPortals({
                       value={phone}
                       onChange={(e) => setPhone(e.target.value)}
                       placeholder="9000000009"
-                      className="w-full px-4 py-2.5 text-sm bg-[#F6FAFD] border border-[#D4E4F2] rounded-xl font-mono-tabular text-[#1A2E4C] focus:bg-white focus:outline-none focus:border-[#215568]"
+                      className={`${inputClass} font-mono-tabular`}
                       required
                     />
                   </div>
 
                   <div>
-                    <label htmlFor="enq-address" className="block text-xs font-bold text-[#1A2E4C] mb-1.5">
+                    <label htmlFor="enq-address" className={labelClass}>
                       {isHi ? 'ग्राम / वार्ड एवं पता' : 'Village / Ward & Address'}
                     </label>
                     <input
@@ -316,18 +340,18 @@ export function LandingAdmissionsAndPortals({
                       value={villageAddress}
                       onChange={(e) => setVillageAddress(e.target.value)}
                       placeholder={isHi ? 'आई.टी.आई. रामपुर, कोरबा, छत्तीसगढ़ 495677' : 'I.T.I. Rampur, Korba, Chhattisgarh 495677'}
-                      className="w-full px-4 py-2.5 text-sm bg-[#F6FAFD] border border-[#D4E4F2] rounded-xl text-[#1A2E4C] focus:bg-white focus:outline-none focus:border-[#215568]"
+                      className={inputClass}
                     />
                   </div>
                 </div>
 
                 <div className="space-y-3 pt-1">
-                  <label className="flex items-start gap-2.5 text-xs text-[#486581]">
+                  <label className={`flex items-start gap-2.5 text-xs ${isMotion ? 'font-dm text-[#3E5649]' : 'text-[#486581]'}`}>
                     <input
                       type="checkbox"
                       checked={whatsappAvailable}
                       onChange={(e) => setWhatsappAvailable(e.target.checked)}
-                      className="w-4 h-4 mt-0.5 accent-[#F25C38] rounded shrink-0"
+                      className={`w-4 h-4 mt-0.5 shrink-0 ${isMotion ? 'accent-[#0D6A3B] rounded' : 'accent-[#F25C38] rounded'}`}
                     />
                     <span>
                       {isHi
@@ -336,13 +360,19 @@ export function LandingAdmissionsAndPortals({
                     </span>
                   </label>
 
-                  <label className="flex items-start gap-2.5 text-xs text-[#1A2E4C] bg-[#F5FAFE] border border-[#D8E7F3] rounded-2xl p-3">
+                  <label
+                    className={`flex items-start gap-2.5 text-xs p-3.5 border ${
+                      isMotion
+                        ? 'font-dm text-[#1A3828] bg-[#F3F7F4] border-[#D8E2DC] rounded-xl'
+                        : 'text-[#1A2E4C] bg-[#F5FAFE] border-[#D8E7F3] rounded-2xl'
+                    }`}
+                  >
                     <input
                       id="enq-dpdp-consent"
                       type="checkbox"
                       checked={dpdpConsentAccepted}
                       onChange={(e) => setDpdpConsentAccepted(e.target.checked)}
-                      className="w-4 h-4 mt-0.5 accent-[#215568] rounded shrink-0"
+                      className={`w-4 h-4 mt-0.5 shrink-0 ${isMotion ? 'accent-[#0D6A3B] rounded' : 'accent-[#215568] rounded'}`}
                       required
                     />
                     <span className="leading-relaxed">
@@ -356,7 +386,7 @@ export function LandingAdmissionsAndPortals({
 
                 <button
                   type="submit"
-                  className={`inline-flex items-center justify-center gap-2 px-7 py-3 text-sm font-bold text-white transition-all whitespace-nowrap shrink-0 min-h-[46px] ${submitBtnClass}`}
+                  className={`inline-flex items-center justify-center gap-2 px-7 py-3 text-sm font-semibold text-white transition-all whitespace-nowrap shrink-0 min-h-[46px] ${submitBtnClass}`}
                 >
                   <span>{isHi ? 'प्रवेश पूछताछ जमा करें' : 'Submit Admission Enquiry'}</span>
                   <ArrowRight className="w-4 h-4" />
@@ -365,76 +395,120 @@ export function LandingAdmissionsAndPortals({
             )}
           </div>
 
-          {/* Right 5 Cols: Digital School OS Portals (Protected behind Google Sign-In) */}
+          {/* Right 5 Cols: Digital School OS Portals */}
           <div className="lg:col-span-5 space-y-4">
             <div className={portalWrapperClass}>
-              <div className="space-y-1">
-                <p className="text-xs font-bold text-[#215568]">
+              <div className={`space-y-1.5 ${isMotion ? 'pb-4 border-b border-white/10' : ''}`}>
+                <p className={isMotion ? 'font-mono-tabular text-xs font-medium text-[#E4BE54]' : 'text-xs font-bold text-[#215568]'}>
                   {isHi ? 'अभिभावक सेवाएँ एवं परिसर मार्गदर्शन' : 'Family Resources & Campus Visits'}
                 </p>
-                <h3 className="font-display text-xl font-extrabold text-[#1A2E4C]">
+                <h3 className={isMotion ? 'font-tech-display text-2xl font-bold text-white leading-tight tracking-[-0.02em]' : 'font-display text-xl font-extrabold text-[#1A2E4C]'}>
                   {isHi ? 'परिवार पोर्टल एवं प्रवेश सहायता' : 'Connect With St. Xavier’s Korba'}
                 </h3>
               </div>
 
-              <div className="space-y-3">
+              <div className={isMotion ? 'divide-y divide-white/10' : 'space-y-3'}>
                 <button
                   type="button"
                   onClick={() => onEnterWorkspace('parent_portal')}
-                  className="w-full text-left p-4 rounded-2xl bg-[#F4F9FD] hover:bg-[#E7F3FB] border border-[#DFECF6] transition-colors flex items-start justify-between gap-3 group"
+                  className={
+                    isMotion
+                      ? 'w-full text-left py-4 flex items-start justify-between gap-3 group hover:bg-white/5 rounded-xl -mx-2 px-2 transition-colors'
+                      : 'w-full text-left p-4 rounded-2xl bg-[#F4F9FD] hover:bg-[#E7F3FB] border border-[#DFECF6] transition-colors flex items-start justify-between gap-3 group'
+                  }
                 >
                   <div className="flex items-start gap-3">
-                    <span className="w-10 h-10 rounded-xl bg-[#DDF2F5] text-[#1A6475] flex items-center justify-center shrink-0">
-                      <Users className="w-5 h-5" />
+                    <span
+                      className={
+                        isMotion
+                          ? 'w-9 h-9 rounded-lg bg-[#0D6A3B]/60 border border-[#18A058]/40 text-[#E4BE54] flex items-center justify-center shrink-0 mt-0.5'
+                          : 'w-10 h-10 rounded-xl bg-[#DDF2F5] text-[#1A6475] flex items-center justify-center shrink-0'
+                      }
+                    >
+                      <Users className="w-4 h-4" />
                     </span>
                     <div>
-                      <p className="text-sm font-extrabold text-[#1A2E4C]">
+                      <p className={isMotion ? 'font-tech-display text-base font-bold text-white leading-snug' : 'text-sm font-extrabold text-[#1A2E4C]'}>
                         {isHi ? 'अभिभावक एवं छात्र पोर्टल' : 'Parent & Student Portal'}
                       </p>
-                      <p className="text-xs text-[#526B84] mt-0.5 leading-relaxed">
-                        {isHi
-                          ? 'दैनिक गृहकार्य, परीक्षा समय-सारणी और आधिकारिक परिपत्र देखें — Google या पंजीकृत मोबाइल / विद्यार्थी ID से जुड़ें।'
-                          : 'Access attendance, homework, fee receipts & circulars — link via Google Sign-In, Registered Phone, or Student ID.'}
+                      <p className={`text-xs mt-0.5 leading-relaxed ${isMotion ? 'font-dm text-emerald-100/75' : 'text-[#526B84]'}`}>
+                        {isMotion
+                          ? isHi
+                            ? 'Google, फ़ोन या विद्यार्थी ID से लॉगिन'
+                            : 'Attendance, receipts & circulars.'
+                          : isHi
+                            ? 'दैनिक गृहकार्य, परीक्षा समय-सारणी और आधिकारिक परिपत्र देखें — Google या पंजीकृत मोबाइल / विद्यार्थी ID से जुड़ें।'
+                            : 'Access attendance, homework, fee receipts & circulars — link via Google Sign-In, Registered Phone, or Student ID.'}
                       </p>
                     </div>
                   </div>
-                  <ArrowUpRight className="w-4 h-4 text-[#215568] shrink-0 mt-1 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                  <ArrowUpRight className={`w-4 h-4 shrink-0 mt-1 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 ${isMotion ? 'text-[#E4BE54]' : 'text-[#215568]'}`} />
                 </button>
 
                 <a
-                  href={`tel:+${(state.config.phone || '8602000199').replace(/\D/g, '').slice(-10)}`}
-                  className="w-full text-left p-4 rounded-2xl bg-[#FFFBF2] hover:bg-[#FCECD7]/70 border border-[#F5E4C8] transition-colors flex items-start justify-between gap-3 group"
+                  href={`tel:+91${(state.config.phone || '8602000199').replace(/\D/g, '').slice(-10)}`}
+                  className={
+                    isMotion
+                      ? 'w-full text-left py-4 flex items-start justify-between gap-3 group hover:bg-white/5 rounded-xl -mx-2 px-2 transition-colors'
+                      : 'w-full text-left p-4 rounded-2xl bg-[#FFFBF2] hover:bg-[#FCECD7]/70 border border-[#F5E4C8] transition-colors flex items-start justify-between gap-3 group'
+                  }
                 >
                   <div className="flex items-start gap-3">
-                    <span className="w-10 h-10 rounded-xl bg-[#FCECD7] text-[#B45309] flex items-center justify-center shrink-0">
-                      <Phone className="w-5 h-5" />
+                    <span
+                      className={
+                        isMotion
+                          ? 'w-9 h-9 rounded-lg bg-[#0D6A3B]/60 border border-[#18A058]/40 text-[#E4BE54] flex items-center justify-center shrink-0 mt-0.5'
+                          : 'w-10 h-10 rounded-xl bg-[#FCECD7] text-[#B45309] flex items-center justify-center shrink-0'
+                      }
+                    >
+                      <Phone className="w-4 h-4" />
                     </span>
                     <div>
-                      <p className="text-sm font-extrabold text-[#1A2E4C]">
-                        {isHi ? 'प्रवेश परामर्श व परिसर भ्रमण' : 'Book a Guided Campus Tour'}
+                      <p className={isMotion ? 'font-tech-display text-base font-bold text-white leading-snug' : 'text-sm font-extrabold text-[#1A2E4C]'}>
+                        {isHi ? 'प्रवेश परामर्श व परिसर भ्रमण' : 'Book a Campus Tour'}
                       </p>
-                      <p className="text-xs text-[#526B84] mt-0.5 leading-relaxed">
-                        {isHi
-                          ? `सोमवार–शनिवार ${campusFacts.labsCount} विज्ञान लैब, ${campusFacts.libraryAreaSqm} वर्ग मी. पुस्तकालय व कक्षाओं के भ्रमण हेतु कॉल करें।`
-                          : `Visit I.T.I. Rampur, Korba to tour our ${campusFacts.labsCount} science labs, ${campusFacts.libraryAreaSqm} sq.m. library & sports grounds.`}
+                      <p className={`text-xs mt-0.5 leading-relaxed ${isMotion ? 'font-dm text-emerald-100/75' : 'text-[#526B84]'}`}>
+                        {isMotion
+                          ? isHi
+                            ? `${campusFacts.labsCount} लैब · ${campusFacts.libraryAreaSqm} वर्ग मी. पुस्तकालय · खेल मैदान`
+                            : `${campusFacts.labsCount} labs · ${campusFacts.libraryAreaSqm} m² library · turf.`
+                          : isHi
+                            ? `सोमवार–शनिवार ${campusFacts.labsCount} विज्ञान लैब, ${campusFacts.libraryAreaSqm} वर्ग मी. पुस्तकालय व कक्षाओं के भ्रमण हेतु कॉल करें।`
+                            : `Visit I.T.I. Rampur, Korba to tour our ${campusFacts.labsCount} science labs, ${campusFacts.libraryAreaSqm} sq.m. library & sports grounds.`}
                       </p>
                     </div>
                   </div>
-                  <ArrowUpRight className="w-4 h-4 text-[#B45309] shrink-0 mt-1 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                  <ArrowUpRight className={`w-4 h-4 shrink-0 mt-1 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 ${isMotion ? 'text-[#E4BE54]' : 'text-[#B45309]'}`} />
                 </a>
 
-                <div className="w-full text-left p-4 rounded-2xl bg-[#F6F9F7] border border-[#DCE7E0] flex items-start gap-3">
-                  <span className="w-10 h-10 rounded-xl bg-[#E3F1E9] text-[#0D4D3B] flex items-center justify-center shrink-0">
-                    <MapPin className="w-5 h-5" />
+                <div
+                  className={
+                    isMotion
+                      ? 'w-full text-left pt-4 flex items-start gap-3'
+                      : 'w-full text-left p-4 rounded-2xl bg-[#F6F9F7] border border-[#DCE7E0] flex items-start gap-3'
+                  }
+                >
+                  <span
+                    className={
+                      isMotion
+                        ? 'w-9 h-9 rounded-lg bg-white/8 border border-white/15 text-emerald-200 flex items-center justify-center shrink-0 mt-0.5'
+                        : 'w-10 h-10 rounded-xl bg-[#E3F1E9] text-[#0D4D3B] flex items-center justify-center shrink-0'
+                    }
+                  >
+                    <MapPin className="w-4 h-4" />
                   </span>
                   <div className="space-y-1">
-                    <p className="text-sm font-extrabold text-[#1A2E4C] flex items-center gap-1.5">
+                    <p className={isMotion ? 'font-tech-display text-base font-bold text-white leading-snug' : 'text-sm font-extrabold text-[#1A2E4C] flex items-center gap-1.5'}>
                       <span>{isHi ? 'सीबीएसई संबद्धता एवं परिसर पता' : 'CBSE Affiliation & Campus Desk'}</span>
                     </p>
-                    <p className="text-xs text-[#526B84] leading-relaxed">
-                      {isHi
-                        ? `संबद्धता क्र. ${campusFacts.cbseAffiliationNo} · विद्यालय कोड ${campusFacts.schoolCode} · नर्सरी से कक्षा XII (स्था. ${campusFacts.foundedYear})।`
-                        : `Affiliation No. ${campusFacts.cbseAffiliationNo} · School Code ${campusFacts.schoolCode} · Nursery through Class XII (Est. ${campusFacts.foundedYear}).`}
+                    <p className={`text-xs leading-relaxed ${isMotion ? 'font-dm text-emerald-100/75' : 'text-[#526B84]'}`}>
+                      {isMotion
+                        ? isHi
+                          ? `CBSE ${campusFacts.cbseAffiliationNo} · कोड ${campusFacts.schoolCode} · स्था. ${campusFacts.foundedYear}`
+                          : `CBSE ${campusFacts.cbseAffiliationNo} · Code ${campusFacts.schoolCode} · Est. ${campusFacts.foundedYear}`
+                        : isHi
+                          ? `संबद्धता क्र. ${campusFacts.cbseAffiliationNo} · विद्यालय कोड ${campusFacts.schoolCode} · नर्सरी से कक्षा XII (स्था. ${campusFacts.foundedYear})।`
+                          : `Affiliation No. ${campusFacts.cbseAffiliationNo} · School Code ${campusFacts.schoolCode} · Nursery through Class XII (Est. ${campusFacts.foundedYear}).`}
                     </p>
                   </div>
                 </div>
