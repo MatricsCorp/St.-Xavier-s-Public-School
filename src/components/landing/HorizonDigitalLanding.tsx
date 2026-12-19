@@ -69,9 +69,10 @@ export function HorizonDigitalLanding({ controller, store, onEnterWorkspace }: P
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [yearsCount, setYearsCount] = useState(25);
 
-  // Campus video controls
+  // Campus video controls (lazy-loaded when near viewport to save mobile bandwidth)
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const userPausedRef = useRef(false);
+  const [videoShouldLoad, setVideoShouldLoad] = useState(false);
   const [videoPaused, setVideoPaused] = useState(false);
   const [activeChapterIdx, setActiveChapterIdx] = useState(0);
 
@@ -110,7 +111,7 @@ export function HorizonDigitalLanding({ controller, store, onEnterWorkspace }: P
     return () => window.clearInterval(timer);
   }, []);
 
-  // Video autoplay while intersecting viewport + active chapter sync
+  // Lazy-load campus video when approaching viewport, autoplay while visible, sync chapter tabs
   useEffect(() => {
     const video = videoRef.current;
     if (!video) return;
@@ -123,12 +124,25 @@ export function HorizonDigitalLanding({ controller, store, onEnterWorkspace }: P
       setVideoPaused(true);
     }
 
-    let observer: IntersectionObserver | null = null;
+    let loadObserver: IntersectionObserver | null = null;
+    let playObserver: IntersectionObserver | null = null;
     if ('IntersectionObserver' in window) {
-      observer = new IntersectionObserver(
+      loadObserver = new IntersectionObserver(
+        (entries) => {
+          if (entries.some((entry) => entry.isIntersecting)) {
+            setVideoShouldLoad(true);
+            loadObserver?.disconnect();
+          }
+        },
+        { rootMargin: '400px 0px' }
+      );
+      loadObserver.observe(video);
+
+      playObserver = new IntersectionObserver(
         (entries) => {
           entries.forEach((entry) => {
             if (entry.isIntersecting && !userPausedRef.current) {
+              setVideoShouldLoad(true);
               video.play().catch(() => {});
             } else if (!entry.isIntersecting) {
               video.pause();
@@ -137,7 +151,9 @@ export function HorizonDigitalLanding({ controller, store, onEnterWorkspace }: P
         },
         { threshold: 0.35 }
       );
-      observer.observe(video);
+      playObserver.observe(video);
+    } else {
+      setVideoShouldLoad(true);
     }
 
     const handleTimeUpdate = () => {
@@ -153,12 +169,14 @@ export function HorizonDigitalLanding({ controller, store, onEnterWorkspace }: P
 
     video.addEventListener('timeupdate', handleTimeUpdate);
     return () => {
-      observer?.disconnect();
+      loadObserver?.disconnect();
+      playObserver?.disconnect();
       video.removeEventListener('timeupdate', handleTimeUpdate);
     };
   }, []);
 
   const handleToggleVideo = () => {
+    setVideoShouldLoad(true);
     const video = videoRef.current;
     if (!video) return;
     if (video.paused) {
@@ -175,6 +193,7 @@ export function HorizonDigitalLanding({ controller, store, onEnterWorkspace }: P
   const handleSelectChapter = (idx: number) => {
     const chapter = CAMPUS_VIDEO_CHAPTERS[idx];
     if (!chapter) return;
+    setVideoShouldLoad(true);
     setActiveChapterIdx(idx);
     const video = videoRef.current;
     if (video) {
@@ -264,7 +283,7 @@ export function HorizonDigitalLanding({ controller, store, onEnterWorkspace }: P
   return (
     <div className="hdx-root" data-hdx-theme={colorTheme}>
       {/* Top Demo Notice + Colour Theme Switcher */}
-      <div className="hdx-demo-strip" id="top">
+      <aside className="hdx-demo-strip" id="top" aria-label={isHi ? 'डिज़ाइन डेमो सूचना' : 'Design demo notice'}>
         <span>
           {isHi
             ? 'डिज़ाइन डेमो। आँकड़े, नाम और क्लिप प्रदर्शनात्मक हैं — यह विद्यालय की आधिकारिक वेबसाइट नहीं है।'
@@ -288,7 +307,7 @@ export function HorizonDigitalLanding({ controller, store, onEnterWorkspace }: P
             {isHi ? 'रात्रि नीला' : 'Night blue'}
           </button>
         </span>
-      </div>
+      </aside>
 
       {/* ============ HERO ============ */}
       <header className="hdx-hero">
@@ -612,53 +631,63 @@ export function HorizonDigitalLanding({ controller, store, onEnterWorkspace }: P
         </div>
 
         {/* 5 Bottom Glass Pillar Anchors */}
-        <div className="hdx-hero__pillars" role="list" aria-label={isHi ? 'सेंट जेवियर्स के मुख्य आधार' : "What St. Xavier's stands for"}>
-          <a role="listitem" className="hdx-pill hdx-glass-clear" href="#pillar-academic" onClick={(e) => handleJump(e, '#pillar-academic')}>
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M12 7v14" />
-              <path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z" />
-            </svg>
-            <span>{isHi ? 'शैक्षणिक उत्कृष्टता' : 'Academic Excellence'}</span>
-          </a>
-          <a role="listitem" className="hdx-pill hdx-glass-clear" href="#pillar-sports" onClick={(e) => handleJump(e, '#pillar-sports')}>
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" />
-              <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" />
-              <path d="M4 22h16" />
-              <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22" />
-              <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22" />
-              <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z" />
-            </svg>
-            <span>{isHi ? 'खेल एवं प्रदर्शन कला' : 'Sports & Performing Arts'}</span>
-          </a>
-          <a role="listitem" className="hdx-pill hdx-glass-clear" href="#pillar-innovation" onClick={(e) => handleJump(e, '#pillar-innovation')}>
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5" />
-              <path d="M9 18h6" />
-              <path d="M10 22h4" />
-            </svg>
-            <span>{isHi ? 'नवाचार एवं प्रौद्योगिकी' : 'Innovation & Technology'}</span>
-          </a>
-          <a role="listitem" className="hdx-pill hdx-glass-clear" href="#pillar-holistic" onClick={(e) => handleJump(e, '#pillar-holistic')}>
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
-              <circle cx="9" cy="7" r="4" />
-              <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
-              <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-            </svg>
-            <span>{isHi ? 'समग्र विकास' : 'Holistic Development'}</span>
-          </a>
-          <a role="listitem" className="hdx-pill hdx-glass-clear" href="#alumni" onClick={(e) => handleJump(e, '#alumni')}>
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="m11 17 2 2a1 1 0 1 0 3-3" />
-              <path d="m14 14 2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4" />
-              <path d="m21 3 1 11h-2" />
-              <path d="M3 3 2 14l6.5 6.5a1 1 0 1 0 3-3" />
-              <path d="M3 4h8" />
-            </svg>
-            <span>{isHi ? 'सशक्त पूर्व-छात्र नेटवर्क' : 'A Strong Alumni Network'}</span>
-          </a>
-        </div>
+        <ul className="hdx-hero__pillars" aria-label={isHi ? 'सेंट जेवियर्स के मुख्य आधार' : "What St. Xavier's stands for"}>
+          <li>
+            <a className="hdx-pill hdx-glass-clear" href="#pillar-academic" onClick={(e) => handleJump(e, '#pillar-academic')}>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 7v14" />
+                <path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z" />
+              </svg>
+              <span>{isHi ? 'शैक्षणिक उत्कृष्टता' : 'Academic Excellence'}</span>
+            </a>
+          </li>
+          <li>
+            <a className="hdx-pill hdx-glass-clear" href="#pillar-sports" onClick={(e) => handleJump(e, '#pillar-sports')}>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" />
+                <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" />
+                <path d="M4 22h16" />
+                <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22" />
+                <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22" />
+                <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z" />
+              </svg>
+              <span>{isHi ? 'खेल एवं प्रदर्शन कला' : 'Sports & Performing Arts'}</span>
+            </a>
+          </li>
+          <li>
+            <a className="hdx-pill hdx-glass-clear" href="#pillar-innovation" onClick={(e) => handleJump(e, '#pillar-innovation')}>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5" />
+                <path d="M9 18h6" />
+                <path d="M10 22h4" />
+              </svg>
+              <span>{isHi ? 'नवाचार एवं प्रौद्योगिकी' : 'Innovation & Technology'}</span>
+            </a>
+          </li>
+          <li>
+            <a className="hdx-pill hdx-glass-clear" href="#pillar-holistic" onClick={(e) => handleJump(e, '#pillar-holistic')}>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                <circle cx="9" cy="7" r="4" />
+                <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+                <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+              </svg>
+              <span>{isHi ? 'समग्र विकास' : 'Holistic Development'}</span>
+            </a>
+          </li>
+          <li>
+            <a className="hdx-pill hdx-glass-clear" href="#alumni" onClick={(e) => handleJump(e, '#alumni')}>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="m11 17 2 2a1 1 0 1 0 3-3" />
+                <path d="m14 14 2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4" />
+                <path d="m21 3 1 11h-2" />
+                <path d="M3 3 2 14l6.5 6.5a1 1 0 1 0 3-3" />
+                <path d="M3 4h8" />
+              </svg>
+              <span>{isHi ? 'सशक्त पूर्व-छात्र नेटवर्क' : 'A Strong Alumni Network'}</span>
+            </a>
+          </li>
+        </ul>
 
         <a className="hdx-hero__scroll" href="#about" onClick={(e) => handleJump(e, '#about')}>
           <svg className="hdx-bob" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">
@@ -888,12 +917,12 @@ export function HorizonDigitalLanding({ controller, store, onEnterWorkspace }: P
               <video
                 ref={videoRef}
                 id="hdx-campus-video"
-                src="/assets/xavier-landing/video/campus-life.mp4"
+                src={videoShouldLoad ? '/assets/xavier-landing/video/campus-life.mp4' : undefined}
                 poster="/assets/xavier-landing/img/campus-life-poster.jpg"
                 muted
                 loop
                 playsInline
-                preload="metadata"
+                preload={videoShouldLoad ? 'metadata' : 'none'}
                 aria-label={
                   isHi
                     ? 'बास्केटबॉल, रसायन प्रयोगशाला और फुटबॉल खेलते विद्यार्थियों की झलक'
@@ -1211,7 +1240,12 @@ export function HorizonDigitalLanding({ controller, store, onEnterWorkspace }: P
       <footer className="hdx-footer">
         <div className="hdx-wrap hdx-footer__grid">
           <div className="hdx-footer__brand">
-            <a className="hdx-brand" href="#top" onClick={(e) => handleJump(e, '#top')} aria-label="Back to top">
+            <a
+              className="hdx-brand"
+              href="#top"
+              onClick={(e) => handleJump(e, '#top')}
+              aria-label={isHi ? 'सेंट जेवियर्स पब्लिक स्कूल, कोरबा — ऊपर जाएँ' : "St. Xavier's Public School, Korba — back to top"}
+            >
               <svg className="hdx-crest" viewBox="0 0 100 116" aria-hidden="true">
                 <path
                   className="hdx-shield"

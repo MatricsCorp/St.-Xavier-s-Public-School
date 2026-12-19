@@ -8,8 +8,12 @@ import { fileURLToPath } from 'node:url';
 import { GoogleGenAI } from '@google/genai';
 
 import {
+  isRoleAuthorized,
   resolvePortalLinkSecret,
   signPortalDocumentToken,
+  STAFF_AI_ROLES,
+  STAFF_DISPATCH_ROLES,
+  STAFF_PORTAL_SIGN_ROLES,
   verifyMetaWebhookSignature,
   verifyPortalDocumentToken,
 } from './src/core/serverSecurity';
@@ -20,20 +24,38 @@ const __dirname = path.dirname(__filename);
 const PORT = Number(process.env.PORT || 3000);
 const isProd = process.env.NODE_ENV === 'production';
 
-// Load Firebase Project ID cleanly for ID token verification
+// Load Firebase Project ID & Firestore Database ID cleanly for ID token and caller-scoped role checks
 let firebaseProjectId = process.env.FIREBASE_PROJECT_ID || '';
+let firestoreDatabaseId = process.env.FIRESTORE_DATABASE_ID || '';
+const BOOTSTRAPPED_SUPER_ADMIN_EMAIL = (process.env.BOOTSTRAPPED_SUPER_ADMIN_EMAIL || 'upendra.matrix@gmail.com').toLowerCase();
 try {
   const cfgPath = path.resolve(__dirname, 'firebase-applet-config.json');
   if (fs.existsSync(cfgPath)) {
-    const parsedCfg = JSON.parse(fs.readFileSync(cfgPath, 'utf8')) as { projectId?: string };
+    const parsedCfg = JSON.parse(fs.readFileSync(cfgPath, 'utf8')) as {
+      projectId?: string;
+      firestoreDatabaseId?: string;
+    };
     firebaseProjectId = firebaseProjectId || parsedCfg.projectId || '';
+    firestoreDatabaseId = firestoreDatabaseId || parsedCfg.firestoreDatabaseId || '(default)';
   }
 } catch {
   // ignore
 }
 
-// Server-only HMAC signing secret for time-limited parent portal document links (strictly required)
-const PORTAL_LINK_SIGNING_KEY = resolvePortalLinkSecret(process.env.PORTAL_LINK_SECRET);
+// Server-only HMAC signing secret for time-limited parent portal document links.
+// Production strictly fails closed if PORTAL_LINK_SECRET is missing or weak;
+// local/preview dev generates an ephemeral CSPRNG key when .env is absent so startup never crashes.
+const PORTAL_LINK_SIGNING_KEY = (() => {
+  const configured = process.env.PORTAL_LINK_SECRET;
+  if (isProd || (typeof configured === 'string' && configured.trim().length > 0)) {
+    return resolvePortalLinkSecret(configured);
+  }
+  const ephemeral = crypto.randomBytes(32).toString('hex');
+  console.warn(
+    '[security] PORTAL_LINK_SECRET is not set; using an ephemeral random signing key for this development session. Set PORTAL_LINK_SECRET in .env or Secrets for persistent portal links.'
+  );
+  return ephemeral;
+})();
 
 function signPortalToken(payload: { docType: string; docId: string; guardianId: string; exp: number }): string {
   return signPortalDocumentToken(PORTAL_LINK_SIGNING_KEY, payload);
@@ -72,6 +94,9 @@ interface VerifiedFirebaseUser {
   uid: string;
   email: string;
   emailVerified: boolean;
+  idToken: string;
+  role?: string;
+  active?: boolean;
 }
 
 async function verifyFirebaseIdToken(idToken: string): Promise<VerifiedFirebaseUser> {
@@ -131,6 +156,67 @@ async function verifyFirebaseIdToken(idToken: string): Promise<VerifiedFirebaseU
     uid: payload.sub,
     email: payload.email || '',
     emailVerified: true,
+    idToken,
+  };
+}
+
+// Lookup caller's own user document via Firestore REST API forwarding the caller's ID token
+// (enforces firestore.rules owner-read access and works without IAM service account keys).
+async function resolveCallerRoleFromFirestore(
+  user: VerifiedFirebaseUser
+): Promise<{ role: string | null; active: boolean }> {
+  if (user.email.toLowerCase() === BOOTSTRAPPED_SUPER_ADMIN_EMAIL) {
+    return { role: 'super_admin', active: true };
+  }
+  if (!firebaseProjectId) {
+    return { role: null, active: false };
+  }
+  const dbId = firestoreDatabaseId || '(default)';
+  const docUrl = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(firebaseProjectId)}/databases/${encodeURIComponent(dbId)}/documents/users/${encodeURIComponent(user.uid)}`;
+  try {
+    const resp = await fetch(docUrl, {
+      headers: {
+        Authorization: `Bearer ${user.idToken}`,
+      },
+    });
+    if (!resp.ok) {
+      return { role: null, active: false };
+    }
+    const docJson = (await resp.json()) as {
+      fields?: {
+        role?: { stringValue?: string };
+        active?: { booleanValue?: boolean };
+      };
+    };
+    const role = docJson.fields?.role?.stringValue ?? null;
+    const active = docJson.fields?.active?.booleanValue !== false;
+    return { role, active };
+  } catch {
+    return { role: null, active: false };
+  }
+}
+
+function requireStaffRole(allowlist: ReadonlySet<string>, label: string) {
+  return async (
+    req: Request & { verifiedUser?: VerifiedFirebaseUser },
+    res: Response,
+    next: NextFunction
+  ) => {
+    const user = req.verifiedUser;
+    if (!user) {
+      res.status(401).json({ error: 'Authentication required.' });
+      return;
+    }
+    const { role, active } = await resolveCallerRoleFromFirestore(user);
+    if (!isRoleAuthorized(role, active, allowlist)) {
+      res.status(403).json({
+        error: `Your account does not have staff permission for ${label}.`,
+      });
+      return;
+    }
+    user.role = role ?? undefined;
+    user.active = active;
+    next();
   };
 }
 
@@ -202,22 +288,13 @@ function formatIndiaE164Phone(phoneInput: string): string {
   return digits;
 }
 
-const ALLOWED_AI_ROLES = new Set([
-  'super_admin',
-  'principal',
-  'school_admin',
-  'accountant',
-  'teacher',
-  'class_teacher',
-  'office_staff',
-]);
-
 interface RawBodyRequest extends Request {
   rawBody?: Buffer;
 }
 
 async function createServer() {
   const app = express();
+  app.set('trust proxy', 1);
   app.disable('x-powered-by');
   app.use(
     express.json({
@@ -232,38 +309,36 @@ async function createServer() {
     res.json({
       status: 'ok',
       service: 'st-xaviers-public-school-korba-os',
-      geminiConfigured: Boolean(process.env.GEMINI_API_KEY && process.env.GEMINI_API_KEY !== 'MY_GEMINI_API_KEY'),
-      whatsappProvider: process.env.WHATSAPP_PROVIDER || 'meta_cloud_api',
-      whatsappConfigured: Boolean(process.env.WHATSAPP_API_TOKEN && process.env.WHATSAPP_PHONE_NUMBER_ID),
-      whatsappWebhookConfigured: Boolean(process.env.WHATSAPP_VERIFY_TOKEN),
-      smsConfigured: Boolean(process.env.SMS_GATEWAY_API_KEY),
-      emailConfigured: Boolean(process.env.EMAIL_SMTP_API_KEY),
-      aiUsage: getAiUsageSnapshot(),
     });
   });
 
-  app.get('/api/ai/usage', requireVerifiedFirebaseAuth, (_req, res) => {
-    res.json(getAiUsageSnapshot());
-  });
+  app.get(
+    '/api/ai/usage',
+    requireVerifiedFirebaseAuth,
+    requireStaffRole(STAFF_AI_ROLES, 'AI usage details'),
+    (_req, res) => {
+      res.json(getAiUsageSnapshot());
+    }
+  );
 
-  // Server-side AI School Assistant (Authenticated, Monthly Capped, Read-Only)
-  app.post('/api/ai/assistant', requireVerifiedFirebaseAuth, async (req: Request & { verifiedUser?: VerifiedFirebaseUser }, res) => {
+  // Server-side AI School Assistant (Authenticated, Staff Role Verified via Firestore, Monthly Capped, Read-Only)
+  app.post(
+    '/api/ai/assistant',
+    requireVerifiedFirebaseAuth,
+    requireStaffRole(STAFF_AI_ROLES, 'the administrative AI assistant'),
+    async (req: Request & { verifiedUser?: VerifiedFirebaseUser }, res) => {
     const clientIp = req.ip || 'unknown';
     if (!checkRateLimit(clientIp, 25, 60_000)) {
       res.status(429).json({ error: 'Too many requests. Please wait a minute and try again.' });
       return;
     }
 
-    const { query, language, role, schoolSnapshot } = req.body ?? {};
+    const { query, language, schoolSnapshot } = req.body ?? {};
+    const role = req.verifiedUser?.role || 'staff';
     const trimmedQuery = typeof query === 'string' ? query.trim() : '';
     const charLen = [...trimmedQuery].length;
     if (charLen < 2 || charLen > 1000) {
       res.status(400).json({ error: 'Please enter a valid question between 2 and 1000 characters.' });
-      return;
-    }
-
-    if (typeof role !== 'string' || !ALLOWED_AI_ROLES.has(role)) {
-      res.status(403).json({ error: 'Your current role is not authorized to use the administrative AI assistant.' });
       return;
     }
 
@@ -364,8 +439,12 @@ async function createServer() {
     }
   });
 
-  // Provider-independent multi-channel notification dispatch interface (authenticated, real Meta Cloud API call when configured)
-  app.post('/api/integrations/dispatch', requireVerifiedFirebaseAuth, async (req, res) => {
+  // Provider-independent multi-channel notification dispatch interface (authenticated + staff role verified)
+  app.post(
+    '/api/integrations/dispatch',
+    requireVerifiedFirebaseAuth,
+    requireStaffRole(STAFF_DISPATCH_ROLES, 'notification dispatch'),
+    async (req, res) => {
     const clientIp = req.ip || 'unknown';
     if (!checkRateLimit(clientIp, 80, 60_000)) {
       res.status(429).json({ error: 'Rate limit exceeded for notification dispatch.' });
@@ -569,8 +648,12 @@ async function createServer() {
     });
   });
 
-  // Secure time-limited Parent Portal document link signing (authenticated)
-  app.post('/api/portal-links/sign', requireVerifiedFirebaseAuth, (req, res) => {
+  // Secure time-limited Parent Portal document link signing (authenticated + staff role verified)
+  app.post(
+    '/api/portal-links/sign',
+    requireVerifiedFirebaseAuth,
+    requireStaffRole(STAFF_PORTAL_SIGN_ROLES, 'signing portal document links'),
+    (req, res) => {
     const clientIp = req.ip || 'unknown';
     if (!checkRateLimit(clientIp, 60, 60_000)) {
       res.status(429).json({ error: 'Rate limit exceeded.' });

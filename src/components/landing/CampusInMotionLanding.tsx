@@ -356,8 +356,8 @@ export function CampusInMotionLanding({ controller, spec, store, onEnterWorkspac
     <MotionConfig reducedMotion="user">
       <div id="top" className="min-h-screen bg-[#F5F4EE] text-[#0E2F26] overflow-x-clip">
         {/* DESIGN DEMO STRIP */}
-        <div
-          role="note"
+        <aside
+          aria-label={isHi ? 'डिज़ाइन डेमो सूचना' : 'Design demo notice'}
           className="min-h-8 py-1.5 bg-[#0E2F26] text-[#D3DDD9] px-4 flex items-center justify-center text-center text-[11px] sm:text-xs leading-snug border-b border-white/10"
         >
           <p>
@@ -365,7 +365,7 @@ export function CampusInMotionLanding({ controller, spec, store, onEnterWorkspac
               ? 'मैट्रिक्स कॉर्पोरेशन द्वारा सैंपल डेटा के साथ डिज़ाइन डेमो। यह विद्यालय की आधिकारिक वेबसाइट नहीं है।'
               : 'Design demo by Matrics Corporation, with sample data. Not the school’s official website.'}
           </p>
-        </div>
+        </aside>
 
         {/* STRICT 3-ZONE TOP BAR CONTRACT */}
         <header className="sticky top-0 z-30 h-[72px] bg-[#F5F4EE]/95 backdrop-blur-sm border-b border-[#DCDAD0]">
@@ -585,7 +585,15 @@ export function CampusInMotionLanding({ controller, spec, store, onEnterWorkspac
                           setHeroPaused((p) => !p);
                         }
                       }}
-                      aria-label={heroPaused ? 'Play campus activity reel' : 'Pause campus activity reel'}
+                      aria-label={
+                        heroPaused
+                          ? isHi
+                            ? 'वीडियो चलाएँ — campus activity reel'
+                            : 'Play video — campus activity reel'
+                          : isHi
+                            ? 'रोकें — campus activity reel'
+                            : 'Pause campus activity reel'
+                      }
                       className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-white bg-[#0E2F26]/90 hover:bg-[#0E2F26] border border-white/25 rounded-md whitespace-nowrap min-h-[40px]"
                     >
                       {heroPaused ? <Play className="w-3.5 h-3.5 text-[#F2B441]" /> : <Pause className="w-3.5 h-3.5 text-[#F2B441]" />}
@@ -969,7 +977,11 @@ export function CampusInMotionLanding({ controller, spec, store, onEnterWorkspac
                       ) : (
                         <ResilientImage
                           src={activeWing.imageSrc}
-                          alt={isHi ? activeWing.nameHi : activeWing.nameEn}
+                          alt={
+                            isHi
+                              ? `${activeWing.nameHi} का प्रदर्शनात्मक परिसर दृश्य`
+                              : `Illustrative campus photograph depicting ${activeWing.nameEn}`
+                          }
                           fallbackTitle={activeWing.nameEn}
                           className="w-full h-full lg:h-full object-cover"
                         />

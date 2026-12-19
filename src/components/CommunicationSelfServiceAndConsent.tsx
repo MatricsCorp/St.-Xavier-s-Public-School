@@ -42,7 +42,7 @@ export function CommunicationSelfServiceAndConsent({ store }: Props) {
   }
   const families = Array.from(familyMap.values());
 
-  const [phoneInput, setPhoneInput] = useState(families[0]?.primaryStudent.primaryPhone ?? '9826100101');
+  const [phoneInput, setPhoneInput] = useState(families[0]?.primaryStudent.primaryPhone ?? '9000000101');
   const [queryText, setQueryText] = useState('FEES');
   const [submitting, setSubmitting] = useState(false);
 

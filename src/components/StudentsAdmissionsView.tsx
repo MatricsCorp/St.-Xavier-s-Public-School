@@ -32,7 +32,7 @@ interface Props {
 }
 
 const SAMPLE_CSV_TEMPLATE = `Full Name,Class,Section,Father Name,Mother Name,Mobile,DOB,Gender,Address
-Rohan Verma,Class 4,A,Mahesh Verma,Kamala Verma,9826100888,2017-06-15,Male,I.T.I. Rampur Korba Chhattisgarh`;
+Rohan Verma,Class 4,A,Mahesh Verma,Kamala Verma,9000000888,2017-06-15,Male,I.T.I. Rampur Korba Chhattisgarh`;
 
 export function StudentsAdmissionsView({
   store,
@@ -735,7 +735,7 @@ export function StudentsAdmissionsView({
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label htmlFor="adm-phone" className="block text-xs font-medium text-slate-700 mb-1">Mobile Number *</label>
-                  <input id="adm-phone" type="tel" value={primaryPhone} onChange={(e) => setPrimaryPhone(e.target.value)} placeholder="9826100888" className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg font-mono-tabular" required />
+                  <input id="adm-phone" type="tel" value={primaryPhone} onChange={(e) => setPrimaryPhone(e.target.value)} placeholder="9000000888" className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg font-mono-tabular" required />
                 </div>
                 <div>
                   <label htmlFor="adm-channel" className="block text-xs font-medium text-slate-700 mb-1">Preferred Channel</label>

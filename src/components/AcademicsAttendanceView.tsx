@@ -6,7 +6,14 @@ import {
   formatTimetableShareMessage,
   summarizeClassWhatsappReadiness,
 } from '../core/manualShareEngine';
-import { detectTimetableConflicts, getSubjectsForClass, makeAttendanceId } from '../core/schoolEngine';
+import {
+  detectTimetableConflicts,
+  getSubjectsForClass,
+  isSeniorSecondaryClass,
+  makeAttendanceId,
+  SENIOR_SECONDARY_STREAM_LIST,
+  type SeniorSecondaryStream,
+} from '../core/schoolEngine';
 import { t } from '../data/i18n';
 import type { SchoolStore } from '../state/useSchoolStore';
 import type { AttendanceStatus } from '../types/school';
@@ -57,7 +64,9 @@ export function AcademicsAttendanceView({
     onTabChange?.(next);
   };
   const todayIso = useTodayIST();
+  const availableSections = state.config.sections.length > 0 ? state.config.sections : ['A', 'B', 'C'];
   const [selectedClass, setSelectedClass] = useState(state.config.classes[0] || 'Class 5');
+  const [selectedSection, setSelectedSection] = useState(availableSections[0] || 'A');
   const [selectedDate, setSelectedDate] = useState(todayIso);
   const [draftStatuses, setDraftStatuses] = useState<Record<string, AttendanceStatus>>({});
   const [shareDraft, setShareDraft] = useState<ManualShareDraft | null>(null);
@@ -78,9 +87,11 @@ export function AcademicsAttendanceView({
 
   // Homework form
   const [hwClass, setHwClass] = useState('Class 5');
+  const [hwSection, setHwSection] = useState(availableSections[0] || 'A');
+  const [hwStream, setHwStream] = useState<SeniorSecondaryStream>('Science (Maths)');
   const hwSubjectsForClass = useMemo(
-    () => getSubjectsForClass(hwClass, state.config),
-    [hwClass, state.config]
+    () => getSubjectsForClass(hwClass, state.config, isSeniorSecondaryClass(hwClass) ? hwStream : undefined),
+    [hwClass, hwStream, state.config]
   );
   const [hwSubject, setHwSubject] = useState(() => hwSubjectsForClass[0] ?? 'Mathematics');
   const [hwTitle, setHwTitle] = useState('');
@@ -92,9 +103,11 @@ export function AcademicsAttendanceView({
   const [ttDay, setTtDay] = useState<'Monday' | 'Tuesday' | 'Wednesday' | 'Thursday' | 'Friday' | 'Saturday'>('Monday');
   const [ttPeriod, setTtPeriod] = useState(1);
   const [ttClass, setTtClass] = useState('Class 5');
+  const [ttSection, setTtSection] = useState(availableSections[0] || 'A');
+  const [ttStream, setTtStream] = useState<SeniorSecondaryStream>('Science (Maths)');
   const ttSubjectsForClass = useMemo(
-    () => getSubjectsForClass(ttClass, state.config),
-    [ttClass, state.config]
+    () => getSubjectsForClass(ttClass, state.config, isSeniorSecondaryClass(ttClass) ? ttStream : undefined),
+    [ttClass, ttStream, state.config]
   );
   const [ttSubject, setTtSubject] = useState(() => ttSubjectsForClass[0] ?? 'Science');
   const [ttTeacher, setTtTeacher] = useState('Rajesh Shukla');
@@ -113,8 +126,14 @@ export function AcademicsAttendanceView({
   }, [ttSubjectsForClass, ttSubject]);
 
   const classStudents = useMemo(
-    () => state.students.filter((s) => s.className === selectedClass && (s.status === 'active' || s.status === 'admitted')),
-    [state.students, selectedClass]
+    () =>
+      state.students.filter(
+        (s) =>
+          s.className === selectedClass &&
+          (s.section || 'A') === selectedSection &&
+          (s.status === 'active' || s.status === 'admitted')
+      ),
+    [state.students, selectedClass, selectedSection]
   );
 
   // Load existing saved statuses or default to 'present' for quick 2-minute rural teacher entry
@@ -145,7 +164,7 @@ export function AcademicsAttendanceView({
       date: todayIso,
       dueDate: getOffsetDateIST(2),
       className: hwClass,
-      section: 'A',
+      section: hwSection,
       subject: hwSubject,
       title: hwTitle.trim(),
       description: hwDesc.trim() || 'Complete neatly in notebook.',
@@ -165,7 +184,7 @@ export function AcademicsAttendanceView({
       period: ttPeriod,
       timeLabel: `${8 + ttPeriod}:00 - ${8 + ttPeriod}:40`,
       className: ttClass,
-      section: 'A',
+      section: ttSection,
       subject: ttSubject,
       teacherName: ttTeacher,
       room: ttRoom,
@@ -226,6 +245,18 @@ export function AcademicsAttendanceView({
                 >
                   {state.config.classes.map((c) => <option key={c} value={c}>{c}</option>)}
                 </select>
+                <select
+                  aria-label="Select section for attendance"
+                  value={selectedSection}
+                  onChange={(e) => setSelectedSection(e.target.value)}
+                  className="px-3 py-2 text-sm font-medium border border-slate-200 rounded-lg bg-white min-h-[44px]"
+                >
+                  {availableSections.map((sec) => (
+                    <option key={sec} value={sec}>
+                      {language === 'hi' ? `सेक्शन ${sec}` : `Section ${sec}`}
+                    </option>
+                  ))}
+                </select>
                 <input
                   type="date"
                   aria-label="Select attendance date"
@@ -254,7 +285,7 @@ export function AcademicsAttendanceView({
             <div className="divide-y divide-slate-100">
               {classStudents.length === 0 ? (
                 <div className="p-8 text-center text-sm text-slate-500">
-                  No active students enrolled in {selectedClass}. Select Class 5, Class 3, Class 8, or Nursery.
+                  No active students enrolled in {selectedClass}-{selectedSection}. Try another class or section.
                 </div>
               ) : (
                 classStudents.map((s) => {
@@ -353,12 +384,26 @@ export function AcademicsAttendanceView({
               <select aria-label="Homework class" value={hwClass} onChange={(e) => setHwClass(e.target.value)} className="px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white">
                 {state.config.classes.map((c) => <option key={c} value={c}>{c}</option>)}
               </select>
-              <select aria-label="Homework subject" value={hwSubject} onChange={(e) => setHwSubject(e.target.value)} className="px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white">
-                {hwSubjectsForClass.map((sub) => (
-                  <option key={sub} value={sub}>{sub}</option>
+              <select aria-label="Homework section" value={hwSection} onChange={(e) => setHwSection(e.target.value)} className="px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white">
+                {availableSections.map((sec) => (
+                  <option key={sec} value={sec}>
+                    {language === 'hi' ? `सेक्शन ${sec}` : `Section ${sec}`}
+                  </option>
                 ))}
               </select>
             </div>
+            {isSeniorSecondaryClass(hwClass) && (
+              <select aria-label="Homework stream" value={hwStream} onChange={(e) => setHwStream(e.target.value as SeniorSecondaryStream)} className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white">
+                {SENIOR_SECONDARY_STREAM_LIST.map((st) => (
+                  <option key={st} value={st}>{st}</option>
+                ))}
+              </select>
+            )}
+            <select aria-label="Homework subject" value={hwSubject} onChange={(e) => setHwSubject(e.target.value)} className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white">
+              {hwSubjectsForClass.map((sub) => (
+                <option key={sub} value={sub}>{sub}</option>
+              ))}
+            </select>
             <input type="text" aria-label="Homework title" value={hwTitle} onChange={(e) => setHwTitle(e.target.value)} placeholder="Homework Title (English / हिन्दी)" className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg" required />
             <textarea rows={3} aria-label="Homework instructions" value={hwDesc} onChange={(e) => setHwDesc(e.target.value)} placeholder="Clear instructions for student and guardian..." className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg" />
             <input type="text" aria-label="Classwork summary" value={hwClasswork} onChange={(e) => setHwClasswork(e.target.value)} placeholder="Today's classwork summary" className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg" />
@@ -452,9 +497,25 @@ export function AcademicsAttendanceView({
                 </select>
                 <input type="number" min={1} max={8} aria-label="Period number" value={ttPeriod} onChange={(e) => setTtPeriod(Number(e.target.value))} className="px-3 py-2 text-sm border border-slate-200 rounded-lg font-mono-tabular" />
               </div>
-              <select aria-label="Timetable class" value={ttClass} onChange={(e) => setTtClass(e.target.value)} className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white">
-                {state.config.classes.map((c) => <option key={c} value={c}>{c}</option>)}
-              </select>
+              <div className="grid grid-cols-2 gap-3">
+                <select aria-label="Timetable class" value={ttClass} onChange={(e) => setTtClass(e.target.value)} className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white">
+                  {state.config.classes.map((c) => <option key={c} value={c}>{c}</option>)}
+                </select>
+                <select aria-label="Timetable section" value={ttSection} onChange={(e) => setTtSection(e.target.value)} className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white">
+                  {availableSections.map((sec) => (
+                    <option key={sec} value={sec}>
+                      {language === 'hi' ? `सेक्शन ${sec}` : `Section ${sec}`}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              {isSeniorSecondaryClass(ttClass) && (
+                <select aria-label="Timetable stream" value={ttStream} onChange={(e) => setTtStream(e.target.value as SeniorSecondaryStream)} className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white">
+                  {SENIOR_SECONDARY_STREAM_LIST.map((st) => (
+                    <option key={st} value={st}>{st}</option>
+                  ))}
+                </select>
+              )}
               <select aria-label="Subject name" value={ttSubject} onChange={(e) => setTtSubject(e.target.value)} className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white">
                 {ttSubjectsForClass.map((sub) => (
                   <option key={sub} value={sub}>{sub}</option>

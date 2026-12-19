@@ -300,7 +300,7 @@ export function LandingAdmissionsAndPortals({
                       inputMode="numeric"
                       value={phone}
                       onChange={(e) => setPhone(e.target.value)}
-                      placeholder="9826100999"
+                      placeholder="9000000009"
                       className="w-full px-4 py-2.5 text-sm bg-[#F6FAFD] border border-[#D4E4F2] rounded-xl font-mono-tabular text-[#1A2E4C] focus:bg-white focus:outline-none focus:border-[#215568]"
                       required
                     />

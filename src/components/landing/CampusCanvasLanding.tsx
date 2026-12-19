@@ -132,8 +132,8 @@ export function CampusCanvasLanding({ controller, spec, store, onEnterWorkspace,
     <MotionConfig reducedMotion="user">
       <div id="top" className="min-h-screen bg-[#F4F9FD] text-[#1A2E4C] overflow-x-clip">
         {/* DESIGN DEMO STRIP */}
-        <div
-          role="note"
+        <aside
+          aria-label={isHi ? 'डिज़ाइन डेमो सूचना' : 'Design demo notice'}
           className="min-h-8 py-1.5 bg-[#14263D] text-[#D7E6F5] px-4 flex items-center justify-center text-center text-[11px] sm:text-xs leading-snug border-b border-white/10"
         >
           <p>
@@ -141,7 +141,7 @@ export function CampusCanvasLanding({ controller, spec, store, onEnterWorkspace,
               ? 'मैट्रिक्स कॉर्पोरेशन द्वारा सैंपल डेटा के साथ डिज़ाइन डेमो। यह विद्यालय की आधिकारिक वेबसाइट नहीं है।'
               : 'Design demo by Matrics Corporation, with sample data. Not the school’s official website.'}
           </p>
-        </div>
+        </aside>
 
         {/* TOP NAVIGATION BAR */}
         <header className="sticky top-0 z-30 h-[72px] bg-white/95 border-b border-[#E3EDF6] shadow-[0_4px_24px_-12px_rgba(26,46,76,0.08)]">
@@ -268,7 +268,7 @@ export function CampusCanvasLanding({ controller, spec, store, onEnterWorkspace,
                     <button
                       type="button"
                       onClick={() => setLanguage(isHi ? 'en' : 'hi')}
-                      aria-label="Toggle Hindi and English copy"
+                      aria-label={isHi ? 'English — switch language' : 'हिन्दी — switch language'}
                       className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-bold text-[#215568] bg-white hover:bg-[#EEF6FC] border border-[#D4E4F2] rounded-md transition-colors whitespace-nowrap shrink-0"
                     >
                       <Languages className="w-3.5 h-3.5" />
@@ -333,7 +333,7 @@ export function CampusCanvasLanding({ controller, spec, store, onEnterWorkspace,
                                   ? 'bg-[#F0E9FC] text-[#6B46C1]'
                                   : idx === 2
                                     ? 'bg-[#E4F7EC] text-[#1E874B]'
-                                    : 'bg-[#FEF3DC] text-[#D97706]'
+                                    : 'bg-[#FEF3DC] text-[#9A4A03]'
                             }`}
                           >
                             {idx === 0 && <GraduationCap className="w-4 h-4" />}
@@ -695,7 +695,7 @@ export function CampusCanvasLanding({ controller, spec, store, onEnterWorkspace,
 
               <div className="mt-8 bg-white rounded-[24px] border border-[#DFECF6] px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-[0_10px_28px_-18px_rgba(26,46,76,0.12)]">
                 <div className="space-y-0.5">
-                  <p className="text-xs font-bold text-[#F25C38]">
+                  <p className="text-xs font-bold text-[#B93818]">
                     {isHi ? 'सेंट जेवियर्स डिजिटल प्रकाशन' : "St. Xavier's Student Publication"}
                   </p>
                   <p className="font-display text-base sm:text-lg font-extrabold text-[#1A2E4C]">
@@ -758,14 +758,14 @@ export function CampusCanvasLanding({ controller, spec, store, onEnterWorkspace,
                         <div className="flex items-center gap-2.5 text-[#215568]">
                           <span className="w-9 h-9 rounded-xl bg-white border border-[#DCE8F2] flex items-center justify-center shrink-0">
                             {idx === 0 && <ShieldCheck className="w-4 h-4 text-[#1557C0]" />}
-                            {idx === 1 && <Phone className="w-4 h-4 text-[#F25C38]" />}
+                            {idx === 1 && <Phone className="w-4 h-4 text-[#B93818]" />}
                             {idx === 2 && <Heart className="w-4 h-4 text-[#1E874B]" />}
                           </span>
                           <h3 className="font-display text-lg font-extrabold text-[#1A2E4C]">
                             {isHi ? item.titleHi : item.titleEn}
                           </h3>
                         </div>
-                        <p className="text-xs font-bold text-[#F25C38]">{isHi ? item.subtitleHi : item.subtitleEn}</p>
+                        <p className="text-xs font-bold text-[#B93818]">{isHi ? item.subtitleHi : item.subtitleEn}</p>
                         <p className="text-sm text-[#334E68] leading-relaxed">{isHi ? item.bodyHi : item.bodyEn}</p>
                       </div>
                     </article>
@@ -803,7 +803,7 @@ export function CampusCanvasLanding({ controller, spec, store, onEnterWorkspace,
                   </div>
                   <div className="bg-white rounded-2xl border border-[#DFECF6] p-4">
                     <p className="text-[11px] font-semibold text-[#526B84] flex items-center gap-1">
-                      <BookOpen className="w-3.5 h-3.5 text-[#F25C38]" />
+                      <BookOpen className="w-3.5 h-3.5 text-[#B93818]" />
                       <span>{isHi ? 'कक्षा स्तर' : 'Grade Span'}</span>
                     </p>
                     <p className="text-sm font-extrabold text-[#1A2E4C] mt-1">{isHi ? 'नर्सरी – XII' : 'Nursery – XII'}</p>
@@ -840,7 +840,7 @@ export function CampusCanvasLanding({ controller, spec, store, onEnterWorkspace,
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                   {leaders.map((leader) => (
                     <div key={leader.name} className="bg-[#F8FBFE] rounded-2xl border border-[#DFECF6] p-5 space-y-1.5">
-                      <p className="text-xs font-bold text-[#F25C38]">{isHi ? leader.roleHi : leader.roleEn}</p>
+                      <p className="text-xs font-bold text-[#B93818]">{isHi ? leader.roleHi : leader.roleEn}</p>
                       <h4 className="font-display text-lg font-extrabold text-[#1A2E4C]">{leader.name}</h4>
                       <p className="text-xs text-[#526B84]">{isHi ? leader.noteHi : leader.noteEn}</p>
                     </div>
@@ -904,7 +904,7 @@ export function CampusCanvasLanding({ controller, spec, store, onEnterWorkspace,
                               {evt.iconKind === 'sports' && <AnimatedSportsSneaker className="w-28 h-24" />}
                             </div>
                             <div className="space-y-1 text-center sm:text-left">
-                              <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 text-xs font-bold text-[#F25C38]">
+                              <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 text-xs font-bold text-[#B93818]">
                                 <span>{isHi ? evt.dateHi : evt.dateEn}</span>
                                 <span aria-hidden="true">·</span>
                                 <span className="text-[#215568]">{isHi ? 'आई.टी.आई. रामपुर, कोरबा' : 'I.T.I. Rampur, Korba'}</span>
@@ -949,7 +949,7 @@ export function CampusCanvasLanding({ controller, spec, store, onEnterWorkspace,
                     <button
                       type="button"
                       onClick={() => onEnterWorkspace('parent_portal')}
-                      className="inline-flex items-center gap-1.5 text-xs font-bold text-[#215568] hover:text-[#F25C38]"
+                      className="inline-flex items-center gap-1.5 text-xs font-bold text-[#215568] hover:text-[#B93818]"
                     >
                       <span>{isHi ? 'अभिभावक पोर्टल में सभी सूचनाएँ देखें' : 'All circulars in Parent Portal'}</span>
                       <ArrowRight className="w-3.5 h-3.5" />
@@ -983,7 +983,7 @@ export function CampusCanvasLanding({ controller, spec, store, onEnterWorkspace,
                             <button
                               type="button"
                               onClick={() => onPrint({ type: 'notice', notice })}
-                              className="inline-flex items-center gap-1 text-xs font-bold text-[#215568] hover:text-[#F25C38] whitespace-nowrap shrink-0"
+                              className="inline-flex items-center gap-1 text-xs font-bold text-[#215568] hover:text-[#B93818] whitespace-nowrap shrink-0"
                             >
                               <Printer className="w-3.5 h-3.5" />
                               <span>{isHi ? 'प्रिंट करें' : 'Print Circular'}</span>
@@ -1189,13 +1189,13 @@ export function CampusCanvasLanding({ controller, spec, store, onEnterWorkspace,
                           value={newsletterEmail}
                           onChange={(e) => setNewsletterEmail(e.target.value)}
                           placeholder={isHi ? 'अपना ईमेल पता लिखें...' : 'Enter your email address...'}
-                          className="flex-1 min-w-0 px-3.5 py-2 text-xs sm:text-sm text-[#1A2E4C] placeholder:text-[#7E96AC] bg-transparent focus:outline-none"
+                          className="flex-1 min-w-0 px-3.5 py-2 text-xs sm:text-sm text-[#1A2E4C] placeholder:text-[#526C85] bg-transparent focus:outline-none"
                           required
                         />
                         <button
                           type="submit"
                           disabled={newsletterSaving}
-                          aria-label={isHi ? 'न्यूज़लेटर सदस्यता लें' : 'Subscribe to newsletter'}
+                          aria-label={isHi ? 'जुड़ें — न्यूज़लेटर सदस्यता लें' : 'Join newsletter'}
                           className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-extrabold text-white bg-gradient-to-b from-[#F8AA1E] to-[#EC940E] hover:from-[#F9B432] hover:to-[#DF8807] disabled:opacity-60 rounded-full transition-colors whitespace-nowrap shrink-0 min-h-[38px]"
                         >
                           <Send className="w-3.5 h-3.5" />

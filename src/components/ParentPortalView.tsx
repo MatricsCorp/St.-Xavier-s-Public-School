@@ -139,7 +139,7 @@ export function ParentPortalView({ store, onPrint }: Props) {
             type="text"
             value={linkIdentifier}
             onChange={(e) => setLinkIdentifier(e.target.value)}
-            placeholder="9826100999 or SXPS-2026-001"
+            placeholder="9000000009 or SXPS-2026-001"
             className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg font-mono-tabular"
             required
           />

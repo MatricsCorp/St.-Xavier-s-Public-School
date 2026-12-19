@@ -340,7 +340,7 @@ export const SCHOOL_OS_PARENTS_TO_CALL: readonly ParentFollowUpItem[] = [
     className: '6 A',
     reasonEn: 'Absent three days in a row',
     reasonHi: 'लगातार तीन दिनों से अनुपस्थित',
-    phone: '+919826100101',
+    phone: '+919000000101',
   },
   {
     id: 'p2',
@@ -348,7 +348,7 @@ export const SCHOOL_OS_PARENTS_TO_CALL: readonly ParentFollowUpItem[] = [
     className: '9 D',
     reasonEn: 'Attendance below 75%',
     reasonHi: 'उपस्थिति 75% से कम',
-    phone: '+919826100102',
+    phone: '+919000000102',
   },
   {
     id: 'p3',
@@ -356,7 +356,7 @@ export const SCHOOL_OS_PARENTS_TO_CALL: readonly ParentFollowUpItem[] = [
     className: '3 B',
     reasonEn: 'Absent three days in a row',
     reasonHi: 'लगातार तीन दिनों से अनुपस्थित',
-    phone: '+919826100103',
+    phone: '+919000000103',
   },
 ];
 

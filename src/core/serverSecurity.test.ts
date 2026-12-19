@@ -2,8 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import {
+  isRoleAuthorized,
+  matchesVerifiedPortalLinkPayload,
   resolvePortalLinkSecret,
   signPortalDocumentToken,
+  STAFF_AI_ROLES,
+  STAFF_DISPATCH_ROLES,
+  STAFF_PORTAL_SIGN_ROLES,
   verifyMetaWebhookSignature,
   verifyPortalDocumentToken,
 } from './serverSecurity';
@@ -82,3 +87,66 @@ test('verifyMetaWebhookSignature validates against exact raw UTF-8 payload bytes
     false
   );
 });
+
+test('matchesVerifiedPortalLinkPayload reads nested payload docType, docId, and guardianId', () => {
+  const validResponse = {
+    valid: true,
+    payload: {
+      docType: 'fee_receipt',
+      docId: 'RCP-2026-001',
+      guardianId: 'GRD-001',
+    },
+  };
+  assert.equal(
+    matchesVerifiedPortalLinkPayload(validResponse, {
+      docType: 'fee_receipt',
+      refId: 'RCP-2026-001',
+      guardianId: 'GRD-001',
+    }),
+    true
+  );
+  assert.equal(
+    matchesVerifiedPortalLinkPayload(validResponse, {
+      docType: 'report_card',
+      refId: 'RCP-2026-001',
+      guardianId: 'GRD-001',
+    }),
+    false
+  );
+  assert.equal(
+    matchesVerifiedPortalLinkPayload(validResponse, {
+      docType: 'fee_receipt',
+      refId: 'RCP-2026-999',
+      guardianId: 'GRD-001',
+    }),
+    false
+  );
+  assert.equal(
+    matchesVerifiedPortalLinkPayload(validResponse, {
+      docType: 'fee_receipt',
+      refId: 'RCP-2026-001',
+      guardianId: 'GRD-OTHER',
+    }),
+    false
+  );
+  assert.equal(
+    matchesVerifiedPortalLinkPayload(
+      { valid: true, payload: { docType: 'fee_receipt', docId: 'RCP-2026-001' } },
+      { docType: 'fee_receipt', refId: 'RCP-2026-001', guardianId: 'GRD-001' }
+    ),
+    false
+  );
+});
+
+test('isRoleAuthorized enforces active verified staff roles on server endpoints', () => {
+  assert.equal(isRoleAuthorized('principal', true, STAFF_AI_ROLES), true);
+  assert.equal(isRoleAuthorized('office_staff', true, STAFF_DISPATCH_ROLES), true);
+  assert.equal(isRoleAuthorized('class_teacher', true, STAFF_PORTAL_SIGN_ROLES), true);
+  assert.equal(isRoleAuthorized('guardian', true, STAFF_DISPATCH_ROLES), false);
+  assert.equal(isRoleAuthorized('guardian', true, STAFF_PORTAL_SIGN_ROLES), false);
+  assert.equal(isRoleAuthorized('guardian', true, STAFF_AI_ROLES), false);
+  assert.equal(isRoleAuthorized('principal', false, STAFF_DISPATCH_ROLES), false);
+  assert.equal(isRoleAuthorized('librarian', true, STAFF_DISPATCH_ROLES), false);
+  assert.equal(isRoleAuthorized(null, true, STAFF_AI_ROLES), false);
+});
+

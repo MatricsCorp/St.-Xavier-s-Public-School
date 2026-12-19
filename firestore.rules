@@ -63,6 +63,10 @@ service cloud.firestore {
       return isLeadership() || (isSignedIn() && userRole() == 'office_staff');
     }
 
+    function isNotificationStaff() {
+      return isLeadership() || (isSignedIn() && userRole() in ['office_staff', 'teacher', 'class_teacher']);
+    }
+
     function isSchoolEmployee() {
       return isLeadership() || (isSignedIn() && userRole() in ['accountant', 'teacher', 'class_teacher', 'office_staff', 'librarian', 'transport_manager']);
     }
@@ -276,6 +280,20 @@ service cloud.firestore {
         && data.createdAt is timestamp;
     }
 
+    function isValidLeaveRequest(data) {
+      return data.keys().hasAll(['applicantName', 'classOrDept', 'fromDate', 'toDate', 'reason', 'status', 'submittedBy', 'createdAt'])
+        && data.keys().hasOnly(['id', 'applicantType', 'applicantId', 'applicantName', 'classOrDept', 'fromDate', 'toDate', 'reason', 'status', 'submittedBy', 'reviewedBy', 'createdAt', 'updatedAt'])
+        && data.applicantName is string && data.applicantName.size() >= 1 && data.applicantName.size() <= 120
+        && data.classOrDept is string && data.classOrDept.size() >= 1 && data.classOrDept.size() <= 80
+        && data.fromDate is string && data.fromDate.size() >= 8 && data.fromDate.size() <= 20
+        && data.toDate is string && data.toDate.size() >= 8 && data.toDate.size() <= 20
+        && data.reason is string && data.reason.size() >= 2 && data.reason.size() <= 500
+        && data.status in ['pending', 'approved', 'rejected']
+        && data.submittedBy is string && data.submittedBy.size() >= 1 && data.submittedBy.size() <= 128
+        && (!('reviewedBy' in data) || (data.reviewedBy is string && data.reviewedBy.size() <= 128))
+        && data.createdAt is timestamp;
+    }
+
     function isValidAuditLog(data) {
       return data.keys().hasAll(['actorUid', 'actorRole', 'action', 'module', 'entityId', 'summary', 'createdAt'])
         && data.keys().hasOnly(['actorUid', 'actorRole', 'action', 'module', 'entityId', 'summary', 'createdAt'])
@@ -342,7 +360,7 @@ service cloud.firestore {
         && incoming().updatedAt == request.time
         && (
           isAdmissionsStaff() ||
-          isAcademicStaff() ||
+          (isAcademicStaff() && incoming().diff(existing()).affectedKeys().hasOnly(['rollNumber', 'section', 'observationNotes', 'healthProfile', 'updatedAt'])) ||
           (existing().guardianUid == request.auth.uid && incoming().diff(existing()).affectedKeys().hasOnly(['preferredLanguage', 'preferredChannel', 'whatsappAvailable', 'communicationConsent', 'updatedAt']))
         );
       allow delete: if false;
@@ -467,7 +485,7 @@ service cloud.firestore {
         && incoming().updatedAt == request.time
         && (
           (isLeadership() && incoming().diff(existing()).affectedKeys().hasOnly(['percentage', 'grade', 'status', 'approvedBy', 'publishedAt', 'updatedAt'])) ||
-          (isAcademicStaff() && existing().status in ['draft', 'submitted'] && incoming().status in ['draft', 'submitted'] && incoming().diff(existing()).affectedKeys().hasOnly(['percentage', 'grade', 'status', 'updatedAt']))
+          (isAcademicStaff() && existing().status in ['draft', 'submitted'] && incoming().status in ['draft', 'submitted'] && incoming().diff(existing()).affectedKeys().hasOnly(['marks', 'totalObtained', 'totalMax', 'passed', 'teacherRemark', 'percentage', 'grade', 'status', 'updatedAt']))
         );
       allow delete: if false;
     }
@@ -505,31 +523,43 @@ service cloud.firestore {
       allow delete: if isSignedIn() && isValidId(noticeId) && isSuperAdmin();
     }
 
-    // Parent Notification & Automation Queue
+    // Parent Notification & Automation Queue (restricted from librarian/transport roles)
     match /notifications/{jobId} {
       allow get: if isSignedIn() && isValidId(jobId)
-        && (isSchoolEmployee() || existing().guardianUid == request.auth.uid);
+        && (isNotificationStaff() || existing().guardianUid == request.auth.uid);
       allow list: if isSignedIn()
-        && (isSchoolEmployee() || resource.data.guardianUid == request.auth.uid);
+        && (isNotificationStaff() || resource.data.guardianUid == request.auth.uid);
       allow create: if isSignedIn() && isValidId(jobId) && isValidNotificationJob(incoming())
         && incoming().createdBy == request.auth.uid
         && incoming().createdAt == request.time
-        && isSchoolEmployee();
+        && isNotificationStaff();
       allow update: if isSignedIn() && isValidId(jobId) && isValidNotificationJob(incoming())
         && incoming().createdBy == existing().createdBy
         && incoming().createdAt == existing().createdAt
         && incoming().idempotencyKey == existing().idempotencyKey
         && incoming().updatedAt == request.time
-        && isSchoolEmployee()
+        && isNotificationStaff()
         && incoming().diff(existing()).affectedKeys().hasOnly(['deliveryStatus', 'updatedAt']);
       allow delete: if false;
     }
 
-    // Leave Requests
+    // Leave Requests (staff/owner only with schema validation)
     match /leave_requests/{leaveId} {
-      allow get, list: if isSignedIn() && (isSchoolEmployee() || existing().submittedBy == request.auth.uid);
-      allow create: if isSignedIn() && isValidId(leaveId);
-      allow update: if isSignedIn() && isValidId(leaveId) && isLeadership();
+      allow get: if isSignedIn() && isValidId(leaveId)
+        && (isSchoolEmployee() || existing().submittedBy == request.auth.uid);
+      allow list: if isSignedIn()
+        && (isSchoolEmployee() || resource.data.submittedBy == request.auth.uid);
+      allow create: if isSignedIn() && isValidId(leaveId) && isValidLeaveRequest(incoming())
+        && isSchoolEmployee()
+        && incoming().submittedBy == request.auth.uid
+        && incoming().status == 'pending'
+        && incoming().createdAt == request.time;
+      allow update: if isSignedIn() && isValidId(leaveId) && isValidLeaveRequest(incoming())
+        && isLeadership()
+        && incoming().submittedBy == existing().submittedBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'reviewedBy', 'updatedAt']);
       allow delete: if false;
     }
 

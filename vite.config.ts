@@ -47,7 +47,13 @@ export default defineConfig(() => {
         workbox: {
           maximumFileSizeToCacheInBytes: 3_500_000,
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
-          globIgnores: ['assets/aistudio/**', '**/hero_campus_diorama_alpha.png'],
+          globIgnores: [
+            'assets/aistudio/**',
+            'assets/xavier-landing/**',
+            '**/hero_campus_diorama_alpha.png',
+            '**/owl_*.png',
+            '**/mascot*.png',
+          ],
           navigateFallbackDenylist: [/^\/api\//, /^\/__\//],
           runtimeCaching: [
             {

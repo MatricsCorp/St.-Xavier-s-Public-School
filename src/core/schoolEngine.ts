@@ -17,6 +17,30 @@ import type {
 } from '../types/school';
 import { getTodayIST, inferAcademicSessionFromDate } from './dateUtils';
 
+export type SeniorSecondaryStream =
+  | 'Science (Maths)'
+  | 'Science (Biology)'
+  | 'Commerce'
+  | 'Humanities';
+
+export const SENIOR_SECONDARY_STREAM_LIST: SeniorSecondaryStream[] = [
+  'Science (Maths)',
+  'Science (Biology)',
+  'Commerce',
+  'Humanities',
+];
+
+export const SENIOR_SECONDARY_STREAMS: Record<SeniorSecondaryStream, string[]> = {
+  'Science (Maths)': ['English Core', 'Physics', 'Chemistry', 'Mathematics', 'Computer Science', 'Physical Education'],
+  'Science (Biology)': ['English Core', 'Physics', 'Chemistry', 'Biology', 'Psychology', 'Physical Education'],
+  Commerce: ['English Core', 'Accountancy', 'Business Studies', 'Economics', 'Entrepreneurship', 'Applied Mathematics'],
+  Humanities: ['English Core', 'History', 'Political Science', 'Legal Studies', 'Psychology', 'Economics', 'Kathak / Painting'],
+};
+
+const SENIOR_SECONDARY_ALL_SUBJECTS = Array.from(
+  new Set(Object.values(SENIOR_SECONDARY_STREAMS).flat())
+);
+
 export const DEFAULT_CLASS_SUBJECTS: Record<string, string[]> = {
   Nursery: ['Hindi Rhymes', 'English Phonics', 'Number Work', 'Drawing & Activity'],
   LKG: ['Hindi', 'English', 'Number Work', 'Drawing & Oral'],
@@ -31,25 +55,22 @@ export const DEFAULT_CLASS_SUBJECTS: Record<string, string[]> = {
   'Class 8': ['Hindi', 'English', 'Mathematics', 'Science', 'Social Science', 'Sanskrit', 'Computer Science'],
   'Class 9': ['English Core', 'Hindi Course A/B', 'Mathematics', 'Science', 'Social Science', 'Computer Applications'],
   'Class 10': ['English Core', 'Hindi Course A/B', 'Mathematics', 'Science', 'Social Science', 'Computer Applications'],
-  'Class 11': [
-    'English Core',
-    'Mathematics / Biology',
-    'Physics / Accountancy',
-    'Chemistry / Business Studies',
-    'Computer Science / Economics / Legal Studies / Psychology / Entrepreneurship',
-    'Kathak / Dance / Painting',
-  ],
-  'Class 12': [
-    'English Core',
-    'Mathematics / Biology',
-    'Physics / Accountancy',
-    'Chemistry / Business Studies',
-    'Computer Science / Economics / Legal Studies / Psychology / Entrepreneurship',
-    'Kathak / Dance / Painting',
-  ],
+  'Class 11': [...SENIOR_SECONDARY_ALL_SUBJECTS],
+  'Class 12': [...SENIOR_SECONDARY_ALL_SUBJECTS],
 };
 
-export function getSubjectsForClass(className: string, config?: Pick<SchoolConfig, 'classSubjects'>): string[] {
+export function isSeniorSecondaryClass(className: string): boolean {
+  return className === 'Class 11' || className === 'Class 12';
+}
+
+export function getSubjectsForClass(
+  className: string,
+  config?: Pick<SchoolConfig, 'classSubjects'>,
+  stream?: SeniorSecondaryStream
+): string[] {
+  if (isSeniorSecondaryClass(className) && stream) {
+    return SENIOR_SECONDARY_STREAMS[stream];
+  }
   const configured = config?.classSubjects?.[className];
   if (configured && configured.length > 0) return configured;
   return DEFAULT_CLASS_SUBJECTS[className] ?? ['Hindi', 'English', 'Mathematics', 'Environmental Studies'];

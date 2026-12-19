@@ -66,3 +66,21 @@ test('SchoolConfig allowlists fact-check fields and guardian_claim_requests isol
   assert.ok(claimSection.includes('resource.data.guardianUid == request.auth.uid'));
   assert.ok(claimSection.includes("incoming().status == 'pending'"));
 });
+
+test('teachers cannot relink guardianUid, can edit draft marks, and leave/notification access is narrowed', () => {
+  const studentSection = rules.slice(rules.indexOf('match /students/'), rules.indexOf('match /admissions/'));
+  assert.ok(studentSection.includes("isAcademicStaff() && incoming().diff(existing()).affectedKeys().hasOnly(['rollNumber', 'section', 'observationNotes', 'healthProfile', 'updatedAt'])"));
+
+  const examSection = rules.slice(rules.indexOf('match /exam_results/'), rules.indexOf('match /homework/'));
+  assert.ok(examSection.includes("'marks', 'totalObtained', 'totalMax', 'passed', 'teacherRemark'"));
+
+  const notifSection = rules.slice(rules.indexOf('match /notifications/'), rules.indexOf('match /leave_requests/'));
+  assert.ok(notifSection.includes('isNotificationStaff()'));
+  assert.ok(!notifSection.includes('isSchoolEmployee()'));
+
+  const leaveSection = rules.slice(rules.indexOf('match /leave_requests/'), rules.indexOf('match /staff/'));
+  assert.ok(leaveSection.includes('isValidLeaveRequest(incoming())'));
+  assert.ok(leaveSection.includes('resource.data.submittedBy == request.auth.uid'));
+  assert.ok(leaveSection.includes("incoming().status == 'pending'"));
+});
+

@@ -83,3 +83,67 @@ export function verifyMetaWebhookSignature(params: {
   }
   return { ok: true };
 }
+
+export const STAFF_AI_ROLES = new Set([
+  'super_admin',
+  'principal',
+  'school_admin',
+  'accountant',
+  'teacher',
+  'class_teacher',
+  'office_staff',
+]);
+
+export const STAFF_DISPATCH_ROLES = new Set([
+  'super_admin',
+  'principal',
+  'school_admin',
+  'accountant',
+  'teacher',
+  'class_teacher',
+  'office_staff',
+]);
+
+export const STAFF_PORTAL_SIGN_ROLES = new Set([
+  'super_admin',
+  'principal',
+  'school_admin',
+  'accountant',
+  'teacher',
+  'class_teacher',
+  'office_staff',
+]);
+
+export function matchesVerifiedPortalLinkPayload(
+  response: {
+    valid?: boolean;
+    payload?: {
+      docType?: string;
+      docId?: string;
+      guardianId?: string;
+    };
+  },
+  expected: {
+    docType: string;
+    refId: string;
+    guardianId?: string | null;
+  }
+): boolean {
+  if (!response?.valid || !response.payload) return false;
+  if (response.payload.docType !== expected.docType) return false;
+  if (response.payload.docId !== expected.refId) return false;
+  if (expected.guardianId && response.payload.guardianId !== expected.guardianId) {
+    return false;
+  }
+  return true;
+}
+
+export function isRoleAuthorized(
+  role: string | null | undefined,
+  active: boolean | undefined,
+  allowlist: ReadonlySet<string>
+): boolean {
+  if (active === false || !role) return false;
+  return allowlist.has(role);
+}
+

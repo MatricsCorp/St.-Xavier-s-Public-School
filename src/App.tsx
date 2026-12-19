@@ -117,6 +117,11 @@ export default function App() {
 
   const activePrintableDoc = nav.route.overlay === 'print_doc' ? printableDoc : null;
 
+  // Keep HTML document lang synchronized with the active UI language for screen readers
+  useEffect(() => {
+    document.documentElement.lang = language === 'hi' ? 'hi' : 'en';
+  }, [language]);
+
   // B16: Verify HMAC-signed Parent Portal deep links before opening documents or pre-filling onboarding pass
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -141,20 +146,26 @@ export default function App() {
         const res = await fetch(`/api/portal-links/verify?token=${encodeURIComponent(token)}`);
         const data = (await res.json()) as {
           valid?: boolean;
-          docType?: string;
-          refId?: string;
-          guardianId?: string;
+          payload?: {
+            docType?: string;
+            docId?: string;
+            guardianId?: string;
+            exp?: number;
+          };
+          reason?: string;
           error?: string;
         };
         if (cancelled) return;
+        const verifiedPayload = data.payload;
         if (
           !res.ok ||
           !data.valid ||
-          data.docType !== docType ||
-          data.refId !== refId ||
-          (guardianId && data.guardianId && data.guardianId !== guardianId)
+          !verifiedPayload ||
+          verifiedPayload.docType !== docType ||
+          verifiedPayload.docId !== refId ||
+          (guardianId && verifiedPayload.guardianId !== guardianId)
         ) {
-          notify('error', data.error || 'Portal document link expired or invalid.');
+          notify('error', data.error || data.reason || 'Portal document link expired or invalid.');
           return;
         }
       } catch {
@@ -408,7 +419,7 @@ export default function App() {
                       setOnboardingIdInput(e.target.value);
                       if (onboardingGateError) setOnboardingGateError(null);
                     }}
-                    placeholder="9826100999 or SXPS-2026-001"
+                    placeholder="9000000009 or SXPS-2026-001"
                     className="w-full px-3.5 py-2.5 text-sm border border-[#DCE8FA] rounded-xl font-mono-tabular text-[#0E2356] focus:outline-none focus:border-[#1557C0]"
                     required
                   />

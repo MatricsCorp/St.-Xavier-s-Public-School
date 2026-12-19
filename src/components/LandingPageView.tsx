@@ -50,17 +50,30 @@ export function LandingPageView({
     factCheckSummary,
   } = controller;
 
+  const showProposalBar =
+    typeof window !== 'undefined' &&
+    (() => {
+      const params = new URLSearchParams(window.location.search);
+      return (
+        params.get('preview') === '1' ||
+        params.get('present') === '1' ||
+        params.get('demo') === '1'
+      );
+    })();
+
   return (
     <div data-landing-variant={variantId}>
-      <LandingProposalBar
-        activeVariantId={variantId}
-        language={language}
-        onSelectVariant={setVariantId}
-        onToggleLanguage={() => setLanguage(isHi ? 'en' : 'hi')}
-        factCheckConfirmed={factCheckSummary.confirmedCount}
-        factCheckTotal={factCheckSummary.total}
-        onOpenFactCheck={() => onEnterWorkspace('ai_settings', 'settings')}
-      />
+      {showProposalBar && (
+        <LandingProposalBar
+          activeVariantId={variantId}
+          language={language}
+          onSelectVariant={setVariantId}
+          onToggleLanguage={() => setLanguage(isHi ? 'en' : 'hi')}
+          factCheckConfirmed={factCheckSummary.confirmedCount}
+          factCheckTotal={factCheckSummary.total}
+          onOpenFactCheck={() => onEnterWorkspace('ai_settings', 'settings')}
+        />
+      )}
 
       {variantId === 'campus_in_motion' ? (
         <CampusInMotionLanding

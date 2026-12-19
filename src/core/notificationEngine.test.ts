@@ -129,7 +129,7 @@ test('Requirement 8 & 14: parent-initiated 24h self-service queries cost ₹0, e
   const state = createInitialSchoolState();
 
   // Ramesh (GRD-001) asks for FEES -> gets Aryan & Ananya only, ₹0 charge
-  const feeReply = resolveParentSelfServiceQuery('9826100101', 'FEES', state);
+  const feeReply = resolveParentSelfServiceQuery('9000000101', 'FEES', state);
   assert.equal(feeReply.interaction.metaChargeInr, 0);
   assert.equal(feeReply.interaction.providerFeeInr, 0);
   assert.equal(feeReply.interaction.detectedIntent, 'fees');
@@ -138,21 +138,21 @@ test('Requirement 8 & 14: parent-initiated 24h self-service queries cost ₹0, e
   assert.equal(feeReply.interaction.replyText.includes('Priya Kashyap'), false);
 
   // Meena (GRD-002) asks for RESULTS -> Priya's exam result is 'submitted' (draft/unapproved), MUST NOT be leaked!
-  const resReply = resolveParentSelfServiceQuery('9826100202', 'RESULTS', state);
+  const resReply = resolveParentSelfServiceQuery('9000000202', 'RESULTS', state);
   assert.equal(resReply.interaction.metaChargeInr, 0);
   assert.equal(resReply.interaction.replyText.includes('86%'), false);
 
   // Guardian replies STOP -> triggers immediate opt-out compliance action
-  const stopReply = resolveParentSelfServiceQuery('9826100202', 'STOP', state);
+  const stopReply = resolveParentSelfServiceQuery('9000000202', 'STOP', state);
   assert.equal(stopReply.consentAction, 'opt_out_whatsapp');
   assert.equal(stopReply.interaction.detectedIntent, 'opt_out');
 
   // Hindi sentence with Devanagari punctuation works cleanly (C2)
-  const hindiHwReply = resolveParentSelfServiceQuery('9826100101', 'आज का होमवर्क बताइए?', state);
+  const hindiHwReply = resolveParentSelfServiceQuery('9000000101', 'आज का होमवर्क बताइए?', state);
   assert.equal(hindiHwReply.interaction.detectedIntent, 'homework');
   assert.match(hindiHwReply.interaction.replyText, /नवीनतम होमवर्क|अभिभावक पोर्टल/);
 
-  const hindiFeeReply = resolveParentSelfServiceQuery('9826100101', 'बच्चे की फ़ीस कितनी बाकी है।', state);
+  const hindiFeeReply = resolveParentSelfServiceQuery('9000000101', 'बच्चे की फ़ीस कितनी बाकी है।', state);
   assert.equal(hindiFeeReply.interaction.detectedIntent, 'fees');
   assert.match(hindiFeeReply.interaction.replyText, /फ़ीस विवरण/);
 });
