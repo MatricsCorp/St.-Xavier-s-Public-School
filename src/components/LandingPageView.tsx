@@ -62,11 +62,10 @@ export function LandingPageView({
     typeof window !== 'undefined' &&
     (() => {
       const params = new URLSearchParams(window.location.search);
-      return (
-        params.get('preview') === '1' ||
-        params.get('present') === '1' ||
-        params.get('demo') === '1'
-      );
+      if (params.get('official') === '1' || params.get('clean') === '1') {
+        return false;
+      }
+      return true;
     })();
 
   return (
