@@ -1,10 +1,17 @@
 import { useState } from 'react';
 import { BellRing, BookOpen, Calendar, CheckCircle2, Clock, CreditCard, ExternalLink, FileCheck, Link2, Printer, Send, ShieldCheck, XCircle } from 'lucide-react';
 import { useTodayIST } from '../core/dateUtils';
+import { DEFAULT_GRIEVANCE_OFFICER } from '../core/disclosureEngine';
 import { getEffectiveConsent, isServiceWindowActive } from '../core/notificationEngine';
 import { parseOnboardingIdentifier } from '../core/parentOnboardingEngine';
+import {
+  CONSENT_PURPOSE_LABELS,
+  getLatestConsentForPurpose,
+  PRIVACY_REQUEST_TYPE_LABELS,
+} from '../core/privacyComplianceEngine';
 import { calculateAttendancePercentage, calculateStudentFeeSummary, formatINR, getGuardianScopedPortfolio } from '../core/schoolEngine';
 import type { SchoolStore } from '../state/useSchoolStore';
+import type { ConsentPurpose, PrivacyRequestType } from '../types/school';
 import type { PrintablePayload } from './PrintableDocumentModal';
 
 interface Props {
@@ -41,7 +48,10 @@ export function ParentPortalView({ store, onPrint }: Props) {
 
   const portfolio = getGuardianScopedPortfolio(activeGuardianId, state);
   const [selectedChildId, setSelectedChildId] = useState<string>(portfolio.children[0]?.studentId ?? '');
+  const [dpdpReqType, setDpdpReqType] = useState<PrivacyRequestType>('access');
+  const [dpdpReqText, setDpdpReqText] = useState('');
   const activeChild = portfolio.children.find((c) => c.studentId === selectedChildId) ?? portfolio.children[0];
+  const grievanceOfficer = state.config.grievanceOfficer ?? DEFAULT_GRIEVANCE_OFFICER;
 
   // Guardian Phone / Student-ID linking state
   const [showLinkPanel, setShowLinkPanel] = useState(false);
@@ -643,6 +653,109 @@ export function ParentPortalView({ store, onPrint }: Props) {
               )}
             </div>
           </div>
+        </div>
+
+        {/* Purpose-Specific Consents, DPDP Rights & Grievance Officer */}
+        <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
+            <div>
+              <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+                <ShieldCheck className="w-4 h-4 text-[#0C6B58]" />
+                {language === 'hi' ? 'मेरा डेटा, सहमति एवं गोपनीयता अधिकार' : 'My Data, Consents & Privacy Rights'}
+              </h3>
+              <p className="text-xs text-slate-500 mt-0.5">
+                {language === 'hi'
+                  ? 'उद्देश्य के अनुसार सहमति देखें या वापस लें। सत्यापित सहमति के बिना छात्र की तस्वीर प्रकाशित नहीं की जाती।'
+                  : 'Review or withdraw consent per purpose. Student photos are never published without verifiable consent.'}
+              </p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+            {(['photo_media_website', 'communications_whatsapp_sms', 'health_room_care', 'transport_tracking'] as ConsentPurpose[]).map((purpose) => {
+              const latest = getLatestConsentForPurpose(state.consentRecords, activeChild.studentId, purpose);
+              const isGranted = latest?.status === 'granted';
+              return (
+                <div key={purpose} className="rounded-lg border border-slate-200 p-3 flex items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="font-semibold text-slate-900 truncate">
+                      {language === 'hi' ? CONSENT_PURPOSE_LABELS[purpose].hi : CONSENT_PURPOSE_LABELS[purpose].en}
+                    </p>
+                    <p className="text-[11px] text-slate-500">
+                      {isGranted ? (language === 'hi' ? 'स्वीकृत' : 'Granted') : (language === 'hi' ? 'स्वीकृत नहीं / वापस ली गई' : 'Not granted / Withdrawn')}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      store.upsertPurposeConsent({
+                        studentId: activeChild.studentId,
+                        purpose,
+                        status: isGranted ? 'withdrawn' : 'granted',
+                        verificationMethod: 'portal_google_verified',
+                        guardianName: activeChild.primaryGuardianName,
+                        notes: isGranted ? 'Withdrawn via Parent Portal' : 'Granted via Parent Portal',
+                      })
+                    }
+                    className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold shrink-0 cursor-pointer ${
+                      isGranted ? 'bg-rose-50 text-rose-700 hover:bg-rose-100' : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+                    }`}
+                  >
+                    {isGranted ? (language === 'hi' ? 'वापस लें' : 'Withdraw') : (language === 'hi' ? 'सहमति दें' : 'Grant')}
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              const res = store.submitPrivacyRequest({
+                requestType: dpdpReqType,
+                studentId: activeChild.studentId,
+                requesterName: activeChild.primaryGuardianName,
+                requesterPhone: activeChild.primaryPhone,
+                requesterEmail: activeChild.guardianEmail,
+                description: dpdpReqText,
+                verificationMethod: 'portal_google_verified',
+              });
+              if (res) setDpdpReqText('');
+            }}
+            className="grid grid-cols-1 sm:grid-cols-4 gap-2.5 pt-2 border-t border-slate-100 text-xs"
+          >
+            <select
+              value={dpdpReqType}
+              onChange={(e) => setDpdpReqType(e.target.value as PrivacyRequestType)}
+              className="rounded-lg border border-slate-300 px-3 py-2 bg-white"
+            >
+              {(Object.keys(PRIVACY_REQUEST_TYPE_LABELS) as PrivacyRequestType[]).map((t) => (
+                <option key={t} value={t}>
+                  {language === 'hi' ? PRIVACY_REQUEST_TYPE_LABELS[t].hi : PRIVACY_REQUEST_TYPE_LABELS[t].en}
+                </option>
+              ))}
+            </select>
+            <input
+              type="text"
+              required
+              minLength={10}
+              value={dpdpReqText}
+              onChange={(e) => setDpdpReqText(e.target.value)}
+              placeholder={language === 'hi' ? 'अपना अनुरोध लिखें (कम से कम 10 अक्षर)...' : 'Describe access, correction, erasure, or withdrawal request...'}
+              className="sm:col-span-2 rounded-lg border border-slate-300 px-3 py-2"
+            />
+            <button
+              type="submit"
+              className="rounded-lg bg-[#0F2744] hover:bg-[#173a64] text-white font-bold px-4 py-2 cursor-pointer"
+            >
+              {language === 'hi' ? 'अनुरोध भेजें' : 'Submit Request'}
+            </button>
+          </form>
+
+          <p className="text-[11px] text-slate-600 bg-amber-50/70 border border-amber-200 rounded-lg px-3 py-2">
+            <strong>{language === 'hi' ? 'शिकायत अधिकारी:' : 'Grievance Officer:'}</strong> {grievanceOfficer.name} ·{' '}
+            <a href={`mailto:${grievanceOfficer.email}`} className="underline">{grievanceOfficer.email}</a> · {grievanceOfficer.phone}
+          </p>
         </div>
       </div>
     </div>

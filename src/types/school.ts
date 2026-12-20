@@ -8,6 +8,7 @@ export type UserRole =
   | 'teacher'
   | 'class_teacher'
   | 'office_staff'
+  | 'health_staff'
   | 'librarian'
   | 'transport_manager'
   | 'guardian'
@@ -38,7 +39,10 @@ export type Permission =
   | 'manage_visitors'
   | 'manage_foundation'
   | 'use_ai_assistant'
-  | 'view_audit_logs';
+  | 'view_audit_logs'
+  | 'view_health_records'
+  | 'edit_health_records'
+  | 'manage_privacy_compliance';
 
 export type GuardianChannel = 'app' | 'whatsapp' | 'sms' | 'call' | 'print';
 export type NotificationChannel = 'in_app' | 'push' | 'whatsapp' | 'sms' | 'email' | 'call' | 'print';
@@ -698,9 +702,94 @@ export interface SchoolConfig {
   campusProfile?: CampusFactsProfile;
   governanceLeaders?: GovernanceLeaderProfile[];
   factCheckClaims?: Record<string, FactCheckClaimRecord>;
+  grievanceOfficer?: GrievanceOfficerConfig;
+  smcMembers?: CommitteeMember[];
+  ptaMembers?: CommitteeMember[];
+  boardResultsClass10?: BoardResultYearRecord[];
+  boardResultsClass12?: BoardResultYearRecord[];
   holidays: { date: string; nameEn: string; nameHi: string }[];
   events: SchoolEvent[];
   gradingRules: GradingRule[];
+}
+
+export type ConsentPurpose =
+  | 'admissions_processing'
+  | 'academic_records'
+  | 'communications_whatsapp_sms'
+  | 'photo_media_website'
+  | 'health_room_care'
+  | 'transport_tracking';
+
+export type ParentVerificationMethod =
+  | 'portal_google_verified'
+  | 'verified_phone_otp'
+  | 'in_person_id'
+  | 'signed_paper_form'
+  | 'digilocker_aadhaar_ekyc';
+
+export interface PurposeConsentRecord {
+  id: string;
+  studentId: string;
+  studentName: string;
+  guardianId: string;
+  guardianUid?: string;
+  guardianName: string;
+  purpose: ConsentPurpose;
+  status: 'granted' | 'withdrawn';
+  noticeVersion: string;
+  verificationMethod: ParentVerificationMethod;
+  verifiedBy: string;
+  verifiedAt: string;
+  updatedAt: string;
+  notes?: string;
+}
+
+export type PrivacyRequestType = 'access' | 'correction' | 'erasure' | 'consent_withdrawal';
+export type PrivacyRequestStatus = 'received' | 'verifying' | 'in_progress' | 'fulfilled' | 'rejected';
+
+export interface PrivacyRequestRecord {
+  id: string;
+  requestType: PrivacyRequestType;
+  studentId?: string;
+  studentName?: string;
+  guardianId?: string;
+  guardianUid?: string;
+  requesterName: string;
+  requesterPhone: string;
+  requesterEmail?: string;
+  description: string;
+  status: PrivacyRequestStatus;
+  verificationMethod?: ParentVerificationMethod;
+  submittedAt: string;
+  dueDate: string;
+  handledBy?: string;
+  resolutionSummary?: string;
+  updatedAt: string;
+}
+
+export interface GrievanceOfficerConfig {
+  name: string;
+  designation: string;
+  email: string;
+  phone: string;
+  officeAddress: string;
+  responseTimeline: string;
+}
+
+export interface CommitteeMember {
+  role: string;
+  name: string;
+  affiliation: string;
+}
+
+export interface BoardResultYearRecord {
+  year: string;
+  registered: number;
+  appeared: number;
+  passed: number;
+  passPercent: number;
+  verified: boolean;
+  sourceNote?: string;
 }
 
 export type ManualShareCategory =
@@ -760,6 +849,8 @@ export interface SchoolState {
   libraryBooks: LibraryBook[];
   transportRoutes: TransportRoute[];
   foundationRecords: FoundationRecord[];
+  consentRecords: PurposeConsentRecord[];
+  privacyRequests: PrivacyRequestRecord[];
   auditLogs: AuditLogEntry[];
   rolePermissions: Record<UserRole, Permission[]>;
 }

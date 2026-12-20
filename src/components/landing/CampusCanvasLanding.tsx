@@ -52,6 +52,7 @@ import {
   AnimatedGoldenEnvelope,
   FloatingFooterRings,
 } from '../LandingFooterMascots';
+import { DEFAULT_GRIEVANCE_OFFICER } from '../../core/disclosureEngine';
 import { ResilientImage } from '../LandingModals';
 import type { PrintablePayload } from '../PrintableDocumentModal';
 import { XavierSunriseCrest } from '../SchoolCrestLogo';
@@ -62,11 +63,12 @@ interface Props {
   store: SchoolStore;
   onEnterWorkspace: (section?: NavSection) => void;
   onPrint: (doc: PrintablePayload) => void;
+  onOpenDisclosure?: () => void;
 }
 
 const SPRING_EASE = [0.16, 1, 0.3, 1] as const;
 
-export function CampusCanvasLanding({ controller, spec, store, onEnterWorkspace, onPrint }: Props) {
+export function CampusCanvasLanding({ controller, spec, store, onEnterWorkspace, onPrint, onOpenDisclosure }: Props) {
   const {
     state,
     language,
@@ -179,6 +181,13 @@ export function CampusCanvasLanding({ controller, spec, store, onEnterWorkspace,
                   {link.label}
                 </a>
               ))}
+              <button
+                type="button"
+                onClick={() => onOpenDisclosure?.()}
+                className="text-[13.5px] font-semibold text-[#334E68] hover:text-[#F25C38] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                {isHi ? 'अनिवार्य प्रकटीकरण' : 'Disclosure'}
+              </button>
             </nav>
 
             <div className="flex items-center gap-1.5 sm:gap-4 shrink-0">
@@ -224,6 +233,16 @@ export function CampusCanvasLanding({ controller, spec, store, onEnterWorkspace,
                   {link.label}
                 </a>
               ))}
+              <button
+                type="button"
+                onClick={() => {
+                  closeMobileNav();
+                  onOpenDisclosure?.();
+                }}
+                className="block w-full text-left px-3 py-2.5 text-sm font-semibold text-[#1A2E4C] hover:bg-[#F1F7FC] rounded-xl transition-colors"
+              >
+                {isHi ? 'अनिवार्य सार्वजनिक प्रकटीकरण' : 'Mandatory Public Disclosure'}
+              </button>
               <div className="pt-3 mt-2 border-t border-[#E6F0F8] grid grid-cols-2 gap-2">
                 <button
                   type="button"
@@ -1148,6 +1167,11 @@ export function CampusCanvasLanding({ controller, spec, store, onEnterWorkspace,
                       {isHi ? 'वर्चुअल कैंपस टूर' : 'Virtual Campus Tour'}
                     </button>
                   </li>
+                  <li>
+                    <button type="button" onClick={() => onOpenDisclosure?.()} className="hover:text-[#FBBF24] transition-colors text-left font-semibold text-[#FDE68A]">
+                      {isHi ? 'अनिवार्य सार्वजनिक प्रकटीकरण (CBSE)' : 'Mandatory Public Disclosure'}
+                    </button>
+                  </li>
                 </ul>
               </div>
 
@@ -1221,6 +1245,23 @@ export function CampusCanvasLanding({ controller, spec, store, onEnterWorkspace,
           </div>
 
           <div className="bg-[#173F4E] border-t border-white/10">
+            <div className="max-w-[1220px] mx-auto px-4 sm:px-6 lg:px-8 py-4 border-b border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+              <div className="space-y-0.5">
+                <p className="font-bold text-[#FDE68A]">
+                  {isHi ? 'शिकायत एवं DPDP निवारण अधिकारी:' : 'Grievance & DPDP Redressal Officer:'}{' '}
+                  {(state.config.grievanceOfficer ?? DEFAULT_GRIEVANCE_OFFICER).name}
+                </p>
+                <p className="text-[#C8E1EB]">
+                  {(state.config.grievanceOfficer ?? DEFAULT_GRIEVANCE_OFFICER).email} ·{' '}
+                  {(state.config.grievanceOfficer ?? DEFAULT_GRIEVANCE_OFFICER).phone}
+                </p>
+              </div>
+              <p className="text-[11px] text-[#A9CBD8] max-w-md">
+                {isHi
+                  ? 'छात्र फ़ोटो/मीडिया: वास्तविक तस्वीरें केवल सत्यापित अभिभावक सहमति के बाद ही प्रकाशित की जाती हैं।'
+                  : 'Sample imagery is illustrative. Real student photos are published only with verifiable parental consent on record.'}
+              </p>
+            </div>
             <div className="max-w-[1220px] mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-wrap items-center justify-between gap-3 text-[11px] sm:text-xs text-[#A9CBD8]">
               <span>
                 {isHi

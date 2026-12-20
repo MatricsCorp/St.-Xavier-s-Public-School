@@ -53,11 +53,11 @@ test('summarizeClassWhatsappReadiness counts Class 5 families, identifies missin
   assert.equal(class5.missingOrInvalidCount, 1);
   assert.equal(class5.missingFamilies[0].guardianName, 'Dinesh Rathore');
 
-  // All Classes: 6 students, but GRD-001 has 2 siblings (Aryan + Ananya) -> 5 distinct parent accounts
+  // All Classes: 11 students (including Class 9-12 APAAR seed records), GRD-001 has 2 siblings (Aryan + Ananya) -> 10 distinct parent accounts
   const all = summarizeClassWhatsappReadiness(state.students, ['ALL']);
-  assert.equal(all.totalStudents, 6);
-  assert.equal(all.totalParents, 5);
-  assert.equal(all.whatsappAvailableCount, 3); // GRD-001, GRD-002, GRD-005
+  assert.equal(all.totalStudents, 11);
+  assert.equal(all.totalParents, 10);
+  assert.equal(all.whatsappAvailableCount, 8); // GRD-001, GRD-002, GRD-005..GRD-010
   assert.equal(all.missingOrInvalidCount, 2); // GRD-003, GRD-004
 
   // Opted-out guardian with valid WhatsApp number is excluded from availableFamilies

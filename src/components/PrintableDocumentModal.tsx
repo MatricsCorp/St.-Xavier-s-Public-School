@@ -315,12 +315,19 @@ export function PrintableDocumentModal({ doc, config, onClose }: Props) {
 
               {/* 3. Health, Authorized Pickups & Documents */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="border border-slate-200 rounded-lg p-3.5 space-y-1">
-                  <p className="font-bold text-slate-900">Health & Special Care</p>
-                  <p>Allergies: {doc.student.healthProfile?.allergies || 'None reported'}</p>
-                  <p>Conditions: {doc.student.healthProfile?.medicalConditions || 'None'}</p>
-                  <p>Clinic: {doc.student.healthProfile?.preferredDoctorOrClinic || 'Korba District Hospital / Rampur Clinic'}</p>
-                </div>
+                {doc.student.healthProfile ? (
+                  <div className="border border-slate-200 rounded-lg p-3.5 space-y-1">
+                    <p className="font-bold text-slate-900">Health & Special Care (Confidential)</p>
+                    <p>Allergies: {doc.student.healthProfile.allergies || 'None reported'}</p>
+                    <p>Conditions: {doc.student.healthProfile.medicalConditions || 'None'}</p>
+                    <p>Clinic: {doc.student.healthProfile.preferredDoctorOrClinic || 'Korba District Hospital / Rampur Clinic'}</p>
+                  </div>
+                ) : (
+                  <div className="border border-slate-200 rounded-lg p-3.5 space-y-1 text-slate-500">
+                    <p className="font-bold text-slate-900">Health & Special Care</p>
+                    <p>Restricted to Principal and Health Room staff.</p>
+                  </div>
+                )}
 
                 <div className="border border-slate-200 rounded-lg p-3.5 space-y-1">
                   <p className="font-bold text-slate-900">Authorized Pickup Persons</p>

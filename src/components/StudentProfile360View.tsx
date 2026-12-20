@@ -31,6 +31,7 @@ import {
   getVisibleProfileTabsForRole,
   type StudentProfileTabId,
 } from '../core/studentProfileEngine';
+import { isHealthRecordAuthorized } from '../core/privacyComplianceEngine';
 import { useTodayIST } from '../core/dateUtils';
 import type { SchoolStore } from '../state/useSchoolStore';
 import type {
@@ -1447,6 +1448,17 @@ export function StudentProfile360View({
 
       {/* TAB 6: HEALTH, MEDICAL & DOCUMENTS */}
       {activeTab === 'health_docs' && (
+        !isHealthRecordAuthorized(activeRole) ? (
+          <div className="bg-amber-50 border border-amber-200 rounded-xl p-6 text-sm text-amber-950 space-y-2">
+            <h3 className="font-bold flex items-center gap-2">
+              <HeartPulse className="w-4 h-4 text-amber-700" />
+              Restricted Health Records
+            </h3>
+            <p className="text-xs text-amber-900">
+              Student health profiles, allergies, and medical checkup logs are strictly limited to the Principal, Super Admin, and Health Room staff.
+            </p>
+          </div>
+        ) : (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <div className="lg:col-span-2 space-y-6">
             {/* Medical & Special Care Profile */}
@@ -1662,6 +1674,7 @@ export function StudentProfile360View({
             </div>
           </div>
         </div>
+        )
       )}
 
       {/* TAB 7: PTM NOTES, BEHAVIOR & CO-CURRICULAR ACHIEVEMENTS */}

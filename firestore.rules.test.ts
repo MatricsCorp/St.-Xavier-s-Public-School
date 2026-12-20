@@ -67,12 +67,22 @@ test('SchoolConfig allowlists fact-check fields and guardian_claim_requests isol
   assert.ok(claimSection.includes("incoming().status == 'pending'"));
 });
 
-test('teachers cannot relink guardianUid, can edit draft marks, and leave/notification access is narrowed', () => {
-  const studentSection = rules.slice(rules.indexOf('match /students/'), rules.indexOf('match /admissions/'));
-  assert.ok(studentSection.includes("isAcademicStaff() && incoming().diff(existing()).affectedKeys().hasOnly(['rollNumber', 'section', 'observationNotes', 'healthProfile', 'updatedAt'])"));
+test('teachers cannot edit healthProfile or relink guardianUid, are scoped to assigned classes, and health records are isolated', () => {
+  const studentSection = rules.slice(rules.indexOf('match /students/'), rules.indexOf('match /student_health_records/'));
+  assert.ok(!studentSection.includes("'healthProfile'"), 'healthProfile must be removed from students rules');
+  assert.ok(!studentSection.includes("'healthCheckups'"), 'healthCheckups must be removed from students rules');
+  assert.ok(studentSection.includes('isTeacherForStudent(existing())'));
+  assert.ok(studentSection.includes('isTeacherForStudent(resource.data)'));
+  assert.ok(studentSection.includes("isTeacherForStudent(existing()) && incoming().diff(existing()).affectedKeys().hasOnly(['rollNumber', 'section', 'observationNotes', 'achievements', 'updatedAt'])"));
+
+  const healthSection = rules.slice(rules.indexOf('match /student_health_records/'), rules.indexOf('match /consent_records/'));
+  assert.ok(healthSection.includes('allow get: if isSignedIn() && isValidId(studentId) && isHealthAuthorized();'));
+  assert.ok(healthSection.includes('allow list: if isSignedIn() && isHealthAuthorized();'));
+  assert.ok(healthSection.includes('allow delete: if false;'));
 
   const examSection = rules.slice(rules.indexOf('match /exam_results/'), rules.indexOf('match /homework/'));
   assert.ok(examSection.includes("'marks', 'totalObtained', 'totalMax', 'passed', 'teacherRemark'"));
+  assert.ok(examSection.includes('isTeacherForStudent(existing())'));
 
   const notifSection = rules.slice(rules.indexOf('match /notifications/'), rules.indexOf('match /leave_requests/'));
   assert.ok(notifSection.includes('isNotificationStaff()'));
@@ -84,3 +94,24 @@ test('teachers cannot relink guardianUid, can edit draft marks, and leave/notifi
   assert.ok(leaveSection.includes("incoming().status == 'pending'"));
 });
 
+test('purpose-specific consents, DPDP privacy requests, and public disclosure rules are enforced', () => {
+  const consentSection = rules.slice(rules.indexOf('match /consent_records/'), rules.indexOf('match /privacy_requests/'));
+  assert.ok(consentSection.includes('isValidConsentRecord(incoming())'));
+  assert.ok(consentSection.includes("incoming().verificationMethod == 'portal_google_verified'"));
+  assert.ok(consentSection.includes('allow delete: if false;'));
+
+  const privacySection = rules.slice(rules.indexOf('match /privacy_requests/'), rules.indexOf('match /admissions/'));
+  assert.ok(privacySection.includes('isValidPrivacyRequest(incoming())'));
+  assert.ok(privacySection.includes("incoming().status == 'received'"));
+  assert.ok(privacySection.includes('allow delete: if false;'));
+
+  const disclosureSection = rules.slice(rules.indexOf('match /public_disclosure/'), rules.indexOf('match /users/'));
+  assert.ok(disclosureSection.includes('allow get: if isValidId(docId);'));
+  assert.ok(disclosureSection.includes('allow list: if false;'));
+  assert.ok(disclosureSection.includes('isLeadership()'));
+
+  const enquiryValidation = rules.slice(rules.indexOf('function isValidPublicEnquiry'), rules.indexOf('function isValidAttendance'));
+  assert.ok(enquiryValidation.includes("'consentPurposes'"));
+  assert.ok(enquiryValidation.includes("'consentNoticeVersion'"));
+  assert.ok(enquiryValidation.includes("'consentUpdatesOptIn'"));
+});

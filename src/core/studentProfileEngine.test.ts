@@ -62,15 +62,19 @@ const unrelatedStudent: Student = {
   guardianId: 'GRD-002',
 };
 
-test('RBAC tab visibility isolates fees from teachers and health/notes from accountants', () => {
+test('RBAC tab visibility isolates fees from teachers and health records strictly to Principal/Super Admin/Health Room', () => {
   const adminTabs = getVisibleProfileTabsForRole('principal');
   assert.equal(adminTabs.length, 7);
 
   const teacherTabs = getVisibleProfileTabsForRole('teacher');
   assert.equal(teacherTabs.includes('fees_welfare'), false);
   assert.equal(teacherTabs.includes('attendance'), true);
-  assert.equal(teacherTabs.includes('health_docs'), true);
+  assert.equal(teacherTabs.includes('health_docs'), false);
   assert.equal(teacherTabs.includes('notes_activities'), true);
+
+  const healthTabs = getVisibleProfileTabsForRole('health_staff');
+  assert.equal(healthTabs.includes('health_docs'), true);
+  assert.equal(healthTabs.includes('fees_welfare'), false);
 
   const accountantTabs = getVisibleProfileTabsForRole('accountant');
   assert.equal(accountantTabs.includes('fees_welfare'), true);
@@ -78,9 +82,14 @@ test('RBAC tab visibility isolates fees from teachers and health/notes from acco
   assert.equal(accountantTabs.includes('notes_activities'), false);
 
   assert.equal(canEditStudentProfileSection('teacher', 'notes'), true);
+  assert.equal(canEditStudentProfileSection('teacher', 'health'), false);
+  assert.equal(canEditStudentProfileSection('office_staff', 'health'), false);
+  assert.equal(canEditStudentProfileSection('school_admin', 'health'), false);
+  assert.equal(canEditStudentProfileSection('health_staff', 'health'), true);
   assert.equal(canEditStudentProfileSection('teacher', 'documents'), false);
   assert.equal(canEditStudentProfileSection('accountant', 'health'), false);
   assert.equal(canEditStudentProfileSection('principal', 'core'), true);
+  assert.equal(canEditStudentProfileSection('principal', 'health'), true);
 });
 
 test('Monthly attendance calendar computes accurate day grid, counts, and percentage', () => {

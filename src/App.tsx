@@ -20,6 +20,7 @@ import {
   RefreshCw,
   Search,
   ShieldAlert,
+  ShieldCheck,
   Users,
   Wifi,
   WifiOff,
@@ -29,9 +30,11 @@ import type { NavSection } from './components/DashboardView';
 import { EdgeSwipeBackOverlay } from './components/EdgeSwipeBackOverlay';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { LandingPageView } from './components/LandingPageView';
+import { MandatoryPublicDisclosureView } from './components/MandatoryPublicDisclosureView';
 import { PrintableDocumentModal, type PrintablePayload } from './components/PrintableDocumentModal';
 import { PWAInstallButton } from './components/PWAInstallButton';
 import { SchoolCrestLogo } from './components/SchoolCrestLogo';
+import { buildMandatoryDisclosureData } from './core/disclosureEngine';
 import { getBackButtonLabel } from './core/navigationEngine';
 import { parseOnboardingIdentifier } from './core/parentOnboardingEngine';
 import { ROLE_LABELS, t } from './data/i18n';
@@ -63,6 +66,9 @@ const CampusHrWelfareView = lazy(() =>
 );
 const AiAssistantSettingsView = lazy(() =>
   import('./components/AiAssistantSettingsView').then((m) => ({ default: m.AiAssistantSettingsView }))
+);
+const PrivacyComplianceView = lazy(() =>
+  import('./components/PrivacyComplianceView').then((m) => ({ default: m.PrivacyComplianceView }))
 );
 
 export default function App() {
@@ -257,6 +263,7 @@ export default function App() {
     { id: 'communications', label: t(language, 'communications'), icon: Bell, hidden: activeRole === 'guardian' || activeRole === 'student' },
     { id: 'parent_portal', label: t(language, 'parentPortal'), icon: Users },
     { id: 'campus_hr', label: t(language, 'campusHr'), icon: Building2, hidden: activeRole === 'guardian' || activeRole === 'student' },
+    { id: 'privacy_compliance', label: t(language, 'privacyCompliance'), icon: ShieldCheck, hidden: activeRole === 'guardian' || activeRole === 'student' },
     { id: 'ai_settings', label: t(language, 'aiSettings'), icon: Bot, hidden: activeRole === 'guardian' || activeRole === 'student' },
   ];
 
@@ -884,6 +891,19 @@ export default function App() {
                   onTabChange={nav.setSubTab}
                 />
               )}
+              {effectiveSection === 'privacy_compliance' && (
+                <PrivacyComplianceView
+                  store={store}
+                  activeTab={
+                    nav.route.subTab === 'requests' ||
+                    nav.route.subTab === 'disclosure' ||
+                    nav.route.subTab === 'audit'
+                      ? nav.route.subTab
+                      : 'consents'
+                  }
+                  onTabChange={nav.setSubTab}
+                />
+              )}
               {effectiveSection === 'ai_settings' && (
                 <AiAssistantSettingsView
                   store={store}
@@ -895,6 +915,23 @@ export default function App() {
           </main>
         </div>
 
+        {nav.route.overlay === 'disclosure' && (
+          <MandatoryPublicDisclosureView
+            data={
+              store.publicDisclosureSnapshot ??
+              buildMandatoryDisclosureData({
+                config: state.config,
+                students: state.students,
+                staff: state.staff,
+                feeStructures: state.feeStructures,
+                examResults: state.examResults,
+              })
+            }
+            language={language}
+            mode="overlay"
+            onClose={() => nav.closeOverlay('disclosure')}
+          />
+        )}
         <PrintableDocumentModal doc={activePrintableDoc} config={state.config} onClose={handleClosePrint} />
         <EdgeSwipeBackOverlay enabled={nav.canGoBack} onSwipeBack={nav.goBack} />
       </div>

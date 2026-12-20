@@ -2,10 +2,12 @@ import { useMemo, useState } from 'react';
 import { Award, Check, CheckCircle2, Clock, Copy, FileSpreadsheet, FileText, Link2, Printer, RotateCcw, Search, Upload, UserCheck, UserPlus, X, XCircle } from 'lucide-react';
 import { getTodayIST } from '../core/dateUtils';
 import { buildOnboardingPassSummary } from '../core/parentOnboardingEngine';
+import { isClassScopedTeacherRole } from '../core/privacyComplianceEngine';
 import { calculateAttendancePercentage, calculateStudentFeeSummary, findGuardianByPhone, formatINR } from '../core/schoolEngine';
 import { detectAttendanceRisk } from '../core/studentProfileEngine';
 import type { SchoolStore } from '../state/useSchoolStore';
 import type { GuardianChannel, Language, Student } from '../types/school';
+import { ApaarCompliancePanel } from './ApaarCompliancePanel';
 import type { PrintablePayload } from './PrintableDocumentModal';
 import { StudentProfile360View } from './StudentProfile360View';
 
@@ -62,16 +64,18 @@ export function StudentsAdmissionsView({
     reviewGuardianClaimRequest,
     notify,
   } = store;
-  const [localTab, setLocalTab] = useState<'directory' | 'admissions'>('directory');
-  const tab: 'directory' | 'admissions' =
-    activeTab === 'admissions' || activeTab === 'directory' ? activeTab : localTab;
-  const setTab = (next: 'directory' | 'admissions') => {
+  const [localTab, setLocalTab] = useState<'directory' | 'admissions' | 'apaar'>('directory');
+  const tab: 'directory' | 'admissions' | 'apaar' =
+    activeTab === 'admissions' || activeTab === 'directory' || activeTab === 'apaar' ? activeTab : localTab;
+  const setTab = (next: 'directory' | 'admissions' | 'apaar') => {
     setLocalTab(next);
     onTabChange?.(next);
   };
+  const visibleStudents = store.scopedStudents;
+  const isTeacherScoped = isClassScopedTeacherRole(store.activeRole);
   const [classFilter, setClassFilter] = useState<string>('ALL');
   const [localSearch, setLocalSearch] = useState('');
-  const [selectedStudentId, setSelectedStudentId] = useState<string | null>(state.students[0]?.studentId ?? null);
+  const [selectedStudentId, setSelectedStudentId] = useState<string | null>(visibleStudents[0]?.studentId ?? null);
   const [localOpenProfile360Id, setLocalOpenProfile360Id] = useState<string | null>(null);
   const openProfile360Id = controlledProfile360Id !== undefined ? controlledProfile360Id : localOpenProfile360Id;
 
@@ -137,7 +141,7 @@ export function StudentsAdmissionsView({
   );
 
   const combinedQuery = (localSearch || globalSearch).trim().toLowerCase();
-  const filteredStudents = state.students.filter((s) => {
+  const filteredStudents = visibleStudents.filter((s) => {
     if (classFilter !== 'ALL' && s.className !== classFilter) return false;
     if (!combinedQuery) return true;
     return (
@@ -150,7 +154,7 @@ export function StudentsAdmissionsView({
   });
 
   const selectedStudent: Student | undefined =
-    state.students.find((s) => s.studentId === selectedStudentId) ?? filteredStudents[0];
+    visibleStudents.find((s) => s.studentId === selectedStudentId) ?? filteredStudents[0];
 
   const handleAdmissionSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -277,7 +281,7 @@ export function StudentsAdmissionsView({
   const pendingClaimsCount = (state.guardianClaimRequests ?? []).filter((c) => c.status === 'pending').length;
 
   const openProfileStudent = openProfile360Id
-    ? state.students.find((s) => s.studentId === openProfile360Id)
+    ? visibleStudents.find((s) => s.studentId === openProfile360Id)
     : undefined;
 
   if (openProfileStudent) {
@@ -306,7 +310,7 @@ export function StudentsAdmissionsView({
               tab === 'directory' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'
             }`}
           >
-            {language === 'hi' ? `छात्र निर्देशिका (${state.students.length})` : `Student Directory (${state.students.length})`}
+            {language === 'hi' ? `छात्र निर्देशिका (${visibleStudents.length})` : `Student Directory (${visibleStudents.length})`}
           </button>
           <button
             type="button"
@@ -318,6 +322,15 @@ export function StudentsAdmissionsView({
             {language === 'hi'
               ? `प्रवेश एवं पूछताछ (${state.admissions.filter((a) => a.stage !== 'enrolled').length}${pendingClaimsCount > 0 ? ` · ${pendingClaimsCount} पोर्टल अनुरोध` : ''})`
               : `Admissions Pipeline (${state.admissions.filter((a) => a.stage !== 'enrolled').length}${pendingClaimsCount > 0 ? ` · ${pendingClaimsCount} Link Req` : ''})`}
+          </button>
+          <button
+            type="button"
+            onClick={() => setTab('apaar')}
+            className={`px-4 py-2 text-sm font-medium rounded-md transition-colors whitespace-nowrap ${
+              tab === 'apaar' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            {language === 'hi' ? 'APAAR एवं CBSE LOC' : 'APAAR & CBSE LOC'}
           </button>
         </div>
 
@@ -391,7 +404,17 @@ export function StudentsAdmissionsView({
         </div>
       )}
 
-      {tab === 'directory' ? (
+      {isTeacherScoped && (
+        <div className="bg-sky-50 border border-sky-200 rounded-xl px-4 py-2.5 text-xs text-sky-900 font-medium">
+          {language === 'hi'
+            ? 'शिक्षक दृश्य: आपको केवल आपकी आवंटित कक्षाओं के छात्र रिकॉर्ड दिखाए जा रहे हैं। स्वास्थ्य रिकॉर्ड प्रधानाचार्य एवं स्वास्थ्य कक्ष तक सीमित हैं।'
+            : 'Teacher view: showing only students in your assigned classes. Health records are restricted to the Principal and Health Room.'}
+        </div>
+      )}
+
+      {tab === 'apaar' ? (
+        <ApaarCompliancePanel store={store} students={visibleStudents} />
+      ) : tab === 'directory' ? (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Student List Table */}
           <div className="lg:col-span-2 bg-white border border-slate-200 rounded-xl overflow-hidden">

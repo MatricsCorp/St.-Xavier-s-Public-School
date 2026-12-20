@@ -76,17 +76,20 @@ export function getVisibleProfileTabsForRole(role: UserRole): StudentProfileTabI
   switch (role) {
     case 'super_admin':
     case 'principal':
-    case 'school_admin':
       return ALL_TABS;
+    case 'health_staff':
+      return ['overview', 'family_safety', 'health_docs'];
+    case 'school_admin':
+      return ['overview', 'attendance', 'academics', 'fees_welfare', 'family_safety', 'health_docs', 'notes_activities'];
     case 'teacher':
     case 'class_teacher':
-      return ['overview', 'attendance', 'academics', 'family_safety', 'health_docs', 'notes_activities'];
+      return ['overview', 'attendance', 'academics', 'family_safety', 'notes_activities'];
     case 'accountant':
       return ['overview', 'fees_welfare', 'family_safety'];
     case 'office_staff':
     case 'librarian':
     case 'transport_manager':
-      return ['overview', 'attendance', 'family_safety', 'health_docs'];
+      return ['overview', 'attendance', 'family_safety'];
     case 'guardian':
     case 'student':
       return ['overview', 'attendance', 'academics', 'fees_welfare', 'family_safety'];
@@ -99,14 +102,24 @@ export function canEditStudentProfileSection(
   role: UserRole,
   section: 'core' | 'health' | 'pickups' | 'documents' | 'notes' | 'achievements'
 ): boolean {
-  if (role === 'super_admin' || role === 'principal' || role === 'school_admin') {
+  if (role === 'super_admin' || role === 'principal') {
+    return true;
+  }
+  if (role === 'health_staff') {
+    return section === 'health';
+  }
+  if (section === 'health') {
+    // Strictly limited to Super Admin, Principal, and Health Room staff
+    return false;
+  }
+  if (role === 'school_admin') {
     return true;
   }
   if (role === 'office_staff') {
-    return section === 'core' || section === 'pickups' || section === 'documents' || section === 'health';
+    return section === 'core' || section === 'pickups' || section === 'documents';
   }
   if (role === 'teacher' || role === 'class_teacher') {
-    return section === 'notes' || section === 'achievements' || section === 'health';
+    return section === 'notes' || section === 'achievements';
   }
   return false;
 }

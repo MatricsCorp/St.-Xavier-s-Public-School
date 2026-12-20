@@ -754,9 +754,9 @@ export function AiAssistantSettingsView({ store, activeTab, onTabChange }: Props
         <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
           <div className="px-5 py-4 border-b border-slate-200">
             <h3 className="text-base font-semibold text-slate-900 flex items-center gap-2">
-              <ShieldAlert className="w-4 h-4 text-[#1557C0]" /> Append-Only Compliance &amp; Activity Audit Trail
+              <ShieldAlert className="w-4 h-4 text-[#1557C0]" /> Server-Persisted Compliance &amp; Activity Audit Trail
             </h3>
-            <p className="text-xs text-slate-500">Sensitive operations across admissions, attendance, fees, results, and settings are permanently logged.</p>
+            <p className="text-xs text-slate-500">Stored server-side in append-only Firestore audit_logs (never modifiable or deletable). Use Privacy &amp; Compliance → Server Change Log to refresh from server or export CSV.</p>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-xs text-left">

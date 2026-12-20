@@ -1,10 +1,12 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
+import { buildMandatoryDisclosureData } from '../core/disclosureEngine';
 import type { AppOverlayId } from '../core/navigationEngine';
 import { useLandingController } from '../hooks/useLandingController';
 import type { SchoolStore } from '../state/useSchoolStore';
 import type { NavSection } from './DashboardView';
 import { LandingProposalBar } from './landing/LandingProposalBar';
 import { GalleryLightboxModal, VirtualTourModal } from './LandingModals';
+import { MandatoryPublicDisclosureView } from './MandatoryPublicDisclosureView';
 import type { PrintablePayload } from './PrintableDocumentModal';
 
 const CampusCanvasLanding = lazy(() =>
@@ -58,6 +60,25 @@ export function LandingPageView({
     factCheckSummary,
   } = controller;
 
+  const openDisclosure = () => onOpenOverlay?.('disclosure');
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    if (window.location.hash === '#disclosure' || window.location.hash === '#/disclosure') {
+      onOpenOverlay?.('disclosure');
+    }
+  }, [onOpenOverlay]);
+
+  const disclosureData =
+    store.publicDisclosureSnapshot ??
+    buildMandatoryDisclosureData({
+      config: store.state.config,
+      students: store.state.students,
+      staff: store.state.staff,
+      feeStructures: store.state.feeStructures,
+      examResults: store.state.examResults,
+    });
+
   const showProposalBar =
     typeof window !== 'undefined' &&
     (() => {
@@ -94,6 +115,7 @@ export function LandingPageView({
             store={store}
             onEnterWorkspace={onEnterWorkspace}
             onPrint={onPrint}
+            onOpenDisclosure={openDisclosure}
           />
         ) : variantId === 'horizon_digital_campus' ? (
           <HorizonDigitalLanding
@@ -102,6 +124,7 @@ export function LandingPageView({
             store={store}
             onEnterWorkspace={onEnterWorkspace}
             onPrint={onPrint}
+            onOpenDisclosure={openDisclosure}
           />
         ) : (
           <CampusCanvasLanding
@@ -110,6 +133,7 @@ export function LandingPageView({
             store={store}
             onEnterWorkspace={onEnterWorkspace}
             onPrint={onPrint}
+            onOpenDisclosure={openDisclosure}
           />
         )}
       </Suspense>
@@ -131,6 +155,15 @@ export function LandingPageView({
         onClose={closeLightbox}
         onNavigate={setLightboxIndex}
       />
+
+      {activeOverlay === 'disclosure' && (
+        <MandatoryPublicDisclosureView
+          data={disclosureData}
+          language={language}
+          mode="overlay"
+          onClose={() => onCloseOverlay?.('disclosure')}
+        />
+      )}
     </div>
   );
 }

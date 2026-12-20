@@ -1,11 +1,16 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { onAuthStateChanged, type User } from 'firebase/auth';
+import { clearSchoolBrowserStorage } from '../core/sessionStorageHygiene';
+import { buildMandatoryDisclosureData, type MandatoryPublicDisclosureData } from '../core/disclosureEngine';
 import {
-  clearSchoolBrowserStorage,
-  SCHOOL_AUTO_BATCH_GUARD_KEY,
-  SCHOOL_OFFLINE_QUEUE_KEY,
-  SCHOOL_STORAGE_KEY,
-} from '../core/sessionStorageHygiene';
+  canTransitionPrivacyRequestStatus,
+  computePrivacyRequestDueDate,
+  CONSENT_NOTICE_VERSION,
+  isHealthRecordAuthorized,
+  scopeStudentsForRole,
+  validatePrivacyRequestInput,
+  validatePurposeConsentInput,
+} from '../core/privacyComplianceEngine';
 import {
   getCurrentHHMMIST,
   getNowISTIso,
@@ -53,13 +58,19 @@ import {
   bootstrapOrLoadUserAccount,
   getAuthIdToken,
   listUserAccountsFromFirestore,
+  loadAuditLogsFromFirestore,
+  loadPublicDisclosureFromFirestore,
   loadSchoolWorkspaceFromFirestore,
+  publishPublicDisclosureToFirestore,
   saveNewsletterSubscriberToFirestore,
   signInWithGooglePopup,
   signOutFirebase,
   submitPublicEnquiryToFirestore,
   syncAuditLogToFirestore,
+  syncConsentRecordToFirestore,
   syncEntityToFirestore,
+  syncHealthRecordToFirestore,
+  syncPrivacyRequestToFirestore,
   testConnection,
   updateUserAccountRoleInFirestore,
   type FirebaseUserAccountRecord,
@@ -70,6 +81,7 @@ import type {
   AuditLogEntry,
   AuthorizedPickupPerson,
   CommunicationPolicyConfig,
+  ConsentPurpose,
   ExpenseEntry,
   FeeStructure,
   FeeTransaction,
@@ -86,7 +98,12 @@ import type {
   LibraryBook,
   ManualShareCategory,
   ManualShareLog,
+  ParentVerificationMethod,
   Permission,
+  PrivacyRequestRecord,
+  PrivacyRequestStatus,
+  PrivacyRequestType,
+  PurposeConsentRecord,
   SchoolConfig,
   SchoolNotice,
   SchoolState,
@@ -101,10 +118,6 @@ import type {
   UserRole,
   VisitorEntry,
 } from '../types/school';
-
-const STORAGE_KEY = SCHOOL_STORAGE_KEY;
-const OFFLINE_QUEUE_KEY = SCHOOL_OFFLINE_QUEUE_KEY;
-const AUTO_BATCH_GUARD_KEY = SCHOOL_AUTO_BATCH_GUARD_KEY;
 
 export interface OfflineSyncEntry {
   id: string;
@@ -123,73 +136,10 @@ export interface AiMonthlyUsage {
   remaining: number;
 }
 
-function loadPersistedState(): SchoolState {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return createInitialSchoolState();
-    const parsed = JSON.parse(raw) as Partial<SchoolState>;
-    const base = createInitialSchoolState();
-    const mergedStudents = Array.isArray(parsed.students)
-      ? parsed.students.map((s) => {
-          const seedMatch = base.students.find((b) => b.studentId === s.studentId);
-          return seedMatch
-            ? {
-                ...seedMatch,
-                ...s,
-                authorizedPickups: s.authorizedPickups ?? seedMatch.authorizedPickups,
-                healthProfile: s.healthProfile ?? seedMatch.healthProfile,
-                healthCheckups: s.healthCheckups ?? seedMatch.healthCheckups,
-                observationNotes: s.observationNotes ?? seedMatch.observationNotes,
-                achievements: s.achievements ?? seedMatch.achievements,
-                issuedCertificates: s.issuedCertificates ?? seedMatch.issuedCertificates,
-                tcDetails: s.tcDetails ?? seedMatch.tcDetails,
-              }
-            : s;
-        })
-      : base.students;
-    return {
-      ...base,
-      ...parsed,
-      students: mergedStudents,
-      config: {
-        ...base.config,
-        ...(parsed.config ?? {}),
-        classSubjects: {
-          ...base.config.classSubjects,
-          ...(parsed.config?.classSubjects ?? {}),
-        },
-        events: Array.isArray(parsed.config?.events) ? parsed.config.events : base.config.events,
-      },
-      communicationPolicy: {
-        ...DEFAULT_COMMUNICATION_POLICY,
-        ...(parsed.communicationPolicy ?? {}),
-        neverSuppressEmergency: true,
-        enforceOfficialApiOnly: true,
-        rateCardInr: {
-          ...DEFAULT_COMMUNICATION_POLICY.rateCardInr,
-          ...(parsed.communicationPolicy?.rateCardInr ?? {}),
-        },
-      },
-      notificationBatches: Array.isArray(parsed.notificationBatches) ? parsed.notificationBatches : base.notificationBatches,
-      selfServiceLogs: Array.isArray(parsed.selfServiceLogs) ? parsed.selfServiceLogs : base.selfServiceLogs,
-      manualShareLogs: Array.isArray(parsed.manualShareLogs) ? parsed.manualShareLogs : base.manualShareLogs,
-    };
-  } catch {
-    return createInitialSchoolState();
-  }
-}
-
-function loadOfflineQueue(): OfflineSyncEntry[] {
-  try {
-    const raw = localStorage.getItem(OFFLINE_QUEUE_KEY);
-    return raw ? (JSON.parse(raw) as OfflineSyncEntry[]) : [];
-  } catch {
-    return [];
-  }
-}
-
 export function useSchoolStore() {
-  const [state, setState] = useState<SchoolState>(() => loadPersistedState());
+  // Whole-school records are kept strictly in memory + Firestore (never cached in browser storage)
+  const [state, setState] = useState<SchoolState>(() => createInitialSchoolState());
+  const [publicDisclosureSnapshot, setPublicDisclosureSnapshot] = useState<MandatoryPublicDisclosureData | null>(null);
   const [language, setLanguage] = useState<Language>('en');
   const [activeRole, setActiveRoleState] = useState<UserRole>('guardian');
   const [activeGuardianId, setActiveGuardianId] = useState<string>('GRD-001');
@@ -202,10 +152,22 @@ export function useSchoolStore() {
   const [aiUsage, setAiUsage] = useState<AiMonthlyUsage | null>(null);
   const [isOnline, setIsOnline] = useState<boolean>(typeof navigator !== 'undefined' ? navigator.onLine : true);
   const [simulatedOffline, setSimulatedOffline] = useState(false);
-  const [offlineQueue, setOfflineQueue] = useState<OfflineSyncEntry[]>(() => loadOfflineQueue());
+  const [offlineQueue, setOfflineQueue] = useState<OfflineSyncEntry[]>([]);
   const [toast, setToast] = useState<{ kind: 'success' | 'error' | 'info'; message: string } | null>(null);
+  const autoBatchGuardRef = useRef<{ lastDigestDate?: string; lastFeeReminderDate?: string }>({});
 
   const effectivelyOnline = isOnline && !simulatedOffline;
+
+  // Immediately purge any legacy whole-school browser cache on mount (shared office computer safety)
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      clearSchoolBrowserStorage(window.localStorage);
+      clearSchoolBrowserStorage(window.sessionStorage);
+    }
+    void loadPublicDisclosureFromFirestore().then((snap) => {
+      if (snap) setPublicDisclosureSnapshot(snap);
+    });
+  }, []);
 
   const notify = useCallback((kind: 'success' | 'error' | 'info', message: string) => {
     setToast({ kind, message });
@@ -283,7 +245,11 @@ export function useSchoolStore() {
         if (account.active) {
           setWorkspaceSyncing(true);
           try {
-            const remote = await loadSchoolWorkspaceFromFirestore(account.role, u.uid);
+            const remote = await loadSchoolWorkspaceFromFirestore(
+              account.role,
+              u.uid,
+              account.assignedClasses ?? []
+            );
             if (remote) {
               setState((prev) => {
                 const nextStudents = remote.students ?? prev.students;
@@ -351,23 +317,7 @@ export function useSchoolStore() {
     };
   }, []);
 
-  useEffect(() => {
-    if (!firebaseUser) return;
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    } catch {
-      // ignore storage quota failure
-    }
-  }, [state, firebaseUser]);
-
-  useEffect(() => {
-    if (!firebaseUser) return;
-    try {
-      localStorage.setItem(OFFLINE_QUEUE_KEY, JSON.stringify(offlineQueue));
-    } catch {
-      // ignore
-    }
-  }, [offlineQueue, firebaseUser]);
+  // Whole-school records are intentionally NOT persisted to localStorage or sessionStorage.
 
   // Only verified Super Admin can switch role previews cleanly; everyone else is locked to their Firestore role
   const setActiveRole = useCallback(
@@ -635,6 +585,9 @@ export function useSchoolStore() {
       address: string;
       whatsappAvailable: boolean;
       preferredLanguage: Language;
+      consentPurposes?: ConsentPurpose[];
+      consentNoticeVersion?: string;
+      consentUpdatesOptIn?: boolean;
     }): AdmissionApplication => {
       const appNo = generateUniqueDocCode(
         'ENQ',
@@ -696,6 +649,9 @@ export function useSchoolStore() {
           address: newApp.address,
           whatsappAvailable: newApp.whatsappAvailable,
           preferredLanguage: newApp.preferredLanguage,
+          consentPurposes: payload.consentPurposes ?? ['admissions_processing'],
+          consentNoticeVersion: payload.consentNoticeVersion ?? CONSENT_NOTICE_VERSION,
+          consentUpdatesOptIn: Boolean(payload.consentUpdatesOptIn),
         }).catch(() => {
           enqueueOffline('admissions', newApp.id, 'create', newApp as unknown as Record<string, unknown>, `Public enquiry ${appNo}`);
         });
@@ -870,6 +826,10 @@ export function useSchoolStore() {
         notify('error', 'Your current role does not have permission to edit this student profile section.');
         return;
       }
+      if (patch.healthProfile && !isHealthRecordAuthorized(activeRole)) {
+        notify('error', 'Health records can only be updated by Principal, Super Admin, or Health Room staff.');
+        return;
+      }
       const student = state.students.find((s) => s.studentId === studentId);
       if (!student) return;
 
@@ -892,10 +852,22 @@ export function useSchoolStore() {
         students: prev.students.map((s) => (s.studentId === studentId ? updated : s)),
         auditLogs: [audit, ...prev.auditLogs],
       }));
-      persistEntity('students', studentId, updated as unknown as Record<string, unknown>, 'update', `Update ${student.fullName}`);
+      if (patch.healthProfile || (patch.bloodGroup !== undefined && isHealthRecordAuthorized(activeRole))) {
+        if (effectivelyOnline && firebaseUser?.emailVerified) {
+          void syncHealthRecordToFirestore(studentId, {
+            bloodGroup: updated.bloodGroup,
+            healthProfile: updated.healthProfile,
+            healthCheckups: updated.healthCheckups,
+          }).catch(() => {
+            // Non-blocking in offline preview
+          });
+        }
+      }
+      const { healthProfile: _hp, healthCheckups: _hc, ...studentDocPayload } = updated;
+      persistEntity('students', studentId, studentDocPayload as unknown as Record<string, unknown>, 'update', `Update ${student.fullName}`);
       notify('success', `Saved profile updates for ${student.fullName}.`);
     },
-    [activeRole, state.students, appendAudit, persistEntity, notify]
+    [activeRole, state.students, appendAudit, persistEntity, notify, effectivelyOnline, firebaseUser?.emailVerified]
   );
 
   const updateStudentTransferCertificateDetails = useCallback(
@@ -996,8 +968,8 @@ export function useSchoolStore() {
 
   const addStudentHealthCheckup = useCallback(
     (studentId: string, payload: Omit<HealthCheckupRecord, 'id'>) => {
-      if (!canEditStudentProfileSection(activeRole, 'health')) {
-        notify('error', 'Permission denied to log health checkup records.');
+      if (!canEditStudentProfileSection(activeRole, 'health') || !isHealthRecordAuthorized(activeRole)) {
+        notify('error', 'Health checkups are restricted to Principal, Super Admin, and Health Room staff.');
         return;
       }
       const student = state.students.find((s) => s.studentId === studentId);
@@ -1006,10 +978,11 @@ export function useSchoolStore() {
         ...payload,
         id: `HCK-${Date.now().toString().slice(-5)}`,
       };
-      const updated = { ...student, healthCheckups: [entry, ...(student.healthCheckups ?? [])] };
+      const nextCheckups = [entry, ...(student.healthCheckups ?? [])];
+      const updated = { ...student, healthCheckups: nextCheckups };
       const audit = appendAudit(
         'HEALTH_CHECKUP_LOGGED',
-        'Students',
+        'Health Room',
         studentId,
         `Recorded health checkup (${entry.heightCm}cm, ${entry.weightKg}kg) for ${student.fullName}.`
       );
@@ -1018,10 +991,18 @@ export function useSchoolStore() {
         students: prev.students.map((s) => (s.studentId === studentId ? updated : s)),
         auditLogs: [audit, ...prev.auditLogs],
       }));
-      persistEntity('students', studentId, updated as unknown as Record<string, unknown>, 'update', `Health ${studentId}`);
+      if (effectivelyOnline && firebaseUser?.emailVerified) {
+        void syncHealthRecordToFirestore(studentId, {
+          bloodGroup: updated.bloodGroup,
+          healthProfile: updated.healthProfile,
+          healthCheckups: nextCheckups,
+        }).catch(() => {
+          // Non-blocking fallback
+        });
+      }
       notify('success', `Health checkup recorded for ${student.fullName}.`);
     },
-    [activeRole, state.students, appendAudit, persistEntity, notify]
+    [activeRole, state.students, appendAudit, notify, effectivelyOnline, firebaseUser?.emailVerified]
   );
 
   const addStudentObservationNote = useCallback(
@@ -1882,12 +1863,7 @@ export function useSchoolStore() {
       const nowHHMM = getCurrentHHMMIST();
       const dayOfMonth = Number.parseInt(todayIST.slice(8, 10), 10);
       const monthNum = Number.parseInt(todayIST.slice(5, 7), 10);
-      let guard: { lastDigestDate?: string; lastFeeReminderDate?: string } = {};
-      try {
-        guard = JSON.parse(localStorage.getItem(AUTO_BATCH_GUARD_KEY) || '{}') as typeof guard;
-      } catch {
-        guard = {};
-      }
+      const guard = autoBatchGuardRef.current;
 
       if (
         state.students.length > 0 &&
@@ -1895,7 +1871,6 @@ export function useSchoolStore() {
         guard.lastDigestDate !== todayIST
       ) {
         guard.lastDigestDate = todayIST;
-        localStorage.setItem(AUTO_BATCH_GUARD_KEY, JSON.stringify(guard));
         runDigestBatchNow(true);
       }
 
@@ -1907,7 +1882,6 @@ export function useSchoolStore() {
 
       if (state.students.length > 0 && shouldRunFeeReminderToday && guard.lastFeeReminderDate !== todayIST) {
         guard.lastFeeReminderDate = todayIST;
-        localStorage.setItem(AUTO_BATCH_GUARD_KEY, JSON.stringify(guard));
         runFeeReminderBatchNow(true);
       }
     };
@@ -2780,8 +2754,251 @@ export function useSchoolStore() {
     notify('info', 'Signed out. Cached school records cleared from this browser.');
   }, [clearSignedInSessionData, notify]);
 
+  // --- Purpose-Specific Consent, DPDP Parent Requests, Public Disclosure & Server Audit Log ---
+
+  const scopedStudents = useMemo(
+    () =>
+      scopeStudentsForRole(state.students, activeRole, {
+        assignedClasses: userAccount?.assignedClasses,
+        guardianId: activeGuardianId,
+        guardianUid: firebaseUser?.uid,
+        linkedStudentIds: userAccount?.linkedStudentIds,
+      }),
+    [state.students, activeRole, userAccount?.assignedClasses, userAccount?.linkedStudentIds, activeGuardianId, firebaseUser?.uid]
+  );
+
+  const upsertPurposeConsent = useCallback(
+    (input: {
+      studentId: string;
+      purpose: ConsentPurpose;
+      status: 'granted' | 'withdrawn';
+      verificationMethod: ParentVerificationMethod;
+      guardianName?: string;
+      notes?: string;
+    }) => {
+      const isGuardianSelf = activeRole === 'guardian';
+      if (!isGuardianSelf && !can('manage_privacy_compliance') && !can('manage_admissions')) {
+        notify('error', 'Your role cannot update parental consent records.');
+        return null;
+      }
+      const student = state.students.find((s) => s.studentId === input.studentId);
+      const guardianName = (input.guardianName || student?.primaryGuardianName || actorName).trim();
+      const verifiedBy = isGuardianSelf ? firebaseUser?.uid || actorName : actorName;
+      const verificationMethod: ParentVerificationMethod = isGuardianSelf
+        ? 'portal_google_verified'
+        : input.verificationMethod;
+
+      const check = validatePurposeConsentInput({
+        studentId: input.studentId,
+        guardianName,
+        purpose: input.purpose,
+        verificationMethod,
+        verifiedBy,
+      });
+      if (!check.ok) {
+        notify('error', check.error || 'Invalid consent input.');
+        return null;
+      }
+
+      const nowIso = getNowISTIso();
+      const record: PurposeConsentRecord = {
+        id: `CNS-${Date.now()}-${Math.random().toString(36).slice(2, 5).toUpperCase()}`,
+        studentId: input.studentId,
+        studentName: student?.fullName || input.studentId,
+        guardianId: student?.guardianId || activeGuardianId,
+        guardianUid: isGuardianSelf ? firebaseUser?.uid : student?.guardianUid,
+        guardianName,
+        purpose: input.purpose,
+        status: input.status,
+        noticeVersion: CONSENT_NOTICE_VERSION,
+        verificationMethod,
+        verifiedBy,
+        verifiedAt: nowIso,
+        notes: input.notes?.trim() || undefined,
+        updatedAt: nowIso,
+      };
+
+      const audit = appendAudit(
+        input.status === 'granted' ? 'CONSENT_GRANTED' : 'CONSENT_WITHDRAWN',
+        'Privacy & Consent',
+        record.id,
+        `${input.status === 'granted' ? 'Recorded' : 'Withdrew'} ${input.purpose} consent for ${record.studentName} (verified via ${verificationMethod}).`
+      );
+      setState((prev) => ({
+        ...prev,
+        consentRecords: [record, ...prev.consentRecords],
+        auditLogs: [audit, ...prev.auditLogs],
+      }));
+      if (effectivelyOnline && firebaseUser?.emailVerified) {
+        void syncConsentRecordToFirestore(record, 'create').catch(() => {
+          // Rule-checked sync; stays recorded in state for preview
+        });
+      }
+      notify('success', `Consent ${input.status} recorded for ${input.purpose.replace(/_/g, ' ')}.`);
+      return record;
+    },
+    [activeRole, activeGuardianId, can, state.students, actorName, firebaseUser, appendAudit, effectivelyOnline, notify]
+  );
+
+  const submitPrivacyRequest = useCallback(
+    (input: {
+      requestType: PrivacyRequestType;
+      studentId?: string;
+      requesterName: string;
+      requesterPhone: string;
+      requesterEmail?: string;
+      description: string;
+      verificationMethod?: ParentVerificationMethod;
+    }) => {
+      const check = validatePrivacyRequestInput(input);
+      if (!check.ok) {
+        notify('error', check.error || 'Please complete all required request fields.');
+        return null;
+      }
+      const student = input.studentId ? state.students.find((s) => s.studentId === input.studentId) : undefined;
+      const submittedAt = getNowISTIso();
+      const dueDate = computePrivacyRequestDueDate(submittedAt, 30);
+      const record: PrivacyRequestRecord = {
+        id: `PRV-${Date.now()}-${Math.random().toString(36).slice(2, 5).toUpperCase()}`,
+        requestType: input.requestType,
+        studentId: student?.studentId || input.studentId,
+        studentName: student?.fullName,
+        guardianId: student?.guardianId || activeGuardianId,
+        guardianUid: firebaseUser?.uid || student?.guardianUid,
+        requesterName: input.requesterName.trim(),
+        requesterPhone: normalizeIndianPhone(input.requesterPhone),
+        requesterEmail: input.requesterEmail?.trim() || undefined,
+        description: input.description.trim(),
+        status: 'received',
+        verificationMethod: input.verificationMethod,
+        submittedAt,
+        updatedAt: submittedAt,
+        dueDate,
+      };
+
+      const audit = appendAudit(
+        'PRIVACY_REQUEST_SUBMITTED',
+        'Privacy & DPDP',
+        record.id,
+        `Received ${record.requestType} request from ${record.requesterName} (due ${record.dueDate}).`
+      );
+      setState((prev) => ({
+        ...prev,
+        privacyRequests: [record, ...prev.privacyRequests],
+        auditLogs: [audit, ...prev.auditLogs],
+      }));
+      if (effectivelyOnline && firebaseUser?.emailVerified) {
+        void syncPrivacyRequestToFirestore(record, 'create').catch(() => {
+          // Non-blocking fallback
+        });
+      }
+      notify('success', `Privacy request ${record.id} registered. Response due by ${dueDate}.`);
+      return record;
+    },
+    [state.students, activeGuardianId, firebaseUser, appendAudit, effectivelyOnline, notify]
+  );
+
+  const updatePrivacyRequestStatus = useCallback(
+    (
+      requestId: string,
+      patch: {
+        status: PrivacyRequestStatus;
+        verificationMethod?: ParentVerificationMethod;
+        resolutionSummary?: string;
+      }
+    ) => {
+      if (!can('manage_privacy_compliance') && !can('manage_admissions')) {
+        notify('error', 'Only authorized school officers can update DPDP requests.');
+        return;
+      }
+      const existing = state.privacyRequests.find((r) => r.id === requestId);
+      if (!existing) return;
+      if (!canTransitionPrivacyRequestStatus(existing.status, patch.status)) {
+        notify('error', `Cannot move request from ${existing.status} to ${patch.status}.`);
+        return;
+      }
+      const updated: PrivacyRequestRecord = {
+        ...existing,
+        status: patch.status,
+        verificationMethod: patch.verificationMethod ?? existing.verificationMethod,
+        resolutionSummary: patch.resolutionSummary?.trim() || existing.resolutionSummary,
+        handledBy: actorName,
+        updatedAt: getNowISTIso(),
+      };
+      const audit = appendAudit(
+        'PRIVACY_REQUEST_UPDATED',
+        'Privacy & DPDP',
+        requestId,
+        `Updated request ${requestId} status to ${patch.status}.`
+      );
+      setState((prev) => ({
+        ...prev,
+        privacyRequests: prev.privacyRequests.map((r) => (r.id === requestId ? updated : r)),
+        auditLogs: [audit, ...prev.auditLogs],
+      }));
+      if (effectivelyOnline && firebaseUser?.emailVerified) {
+        void syncPrivacyRequestToFirestore(updated, 'update').catch(() => {
+          // Non-blocking fallback
+        });
+      }
+      notify('success', `Request ${requestId} updated to ${patch.status.replace('_', ' ')}.`);
+    },
+    [can, state.privacyRequests, actorName, appendAudit, effectivelyOnline, firebaseUser, notify]
+  );
+
+  const publishMandatoryDisclosure = useCallback(async () => {
+    if (!can('manage_privacy_compliance') && !can('manage_settings')) {
+      notify('error', 'Only Principal or Super Admin can publish Mandatory Public Disclosure.');
+      return null;
+    }
+    const snapshot = buildMandatoryDisclosureData({
+      config: state.config,
+      students: state.students,
+      staff: state.staff,
+      feeStructures: state.feeStructures,
+      examResults: state.examResults,
+      generatedAtIso: getNowISTIso(),
+    });
+    setPublicDisclosureSnapshot(snapshot);
+    const audit = appendAudit(
+      'DISCLOSURE_PUBLISHED',
+      'Mandatory Disclosure',
+      'main',
+      `Published CBSE Mandatory Public Disclosure snapshot (${snapshot.totalEnrolledStudents} students, ${snapshot.teacherSummary.teachingStaffCount} teaching staff).`
+    );
+    setState((prev) => ({ ...prev, auditLogs: [audit, ...prev.auditLogs] }));
+    if (effectivelyOnline && firebaseUser?.emailVerified) {
+      try {
+        await publishPublicDisclosureToFirestore(snapshot);
+        notify('success', 'Mandatory Public Disclosure published live to the school website.');
+      } catch (err) {
+        notify('error', err instanceof Error ? err.message : 'Unable to publish snapshot to Firestore.');
+      }
+    } else {
+      notify('info', 'Disclosure snapshot generated for preview. Sign in online as leadership to publish live.');
+    }
+    return snapshot;
+  }, [can, state.config, state.students, state.staff, state.feeStructures, state.examResults, appendAudit, effectivelyOnline, firebaseUser, notify]);
+
+  const refreshServerAuditLogs = useCallback(async () => {
+    if (!can('view_audit_logs')) return;
+    if (!firebaseUser?.emailVerified) {
+      notify('info', 'Sign in with a verified leadership account to load server-persisted change logs.');
+      return;
+    }
+    const logs = await loadAuditLogsFromFirestore(150);
+    if (logs.length > 0) {
+      setState((prev) => ({ ...prev, auditLogs: logs }));
+      notify('success', `Loaded ${logs.length} server-persisted audit entries from Firestore.`);
+    } else {
+      notify('info', 'No server audit log entries found yet.');
+    }
+  }, [can, firebaseUser?.emailVerified, notify]);
+
   return {
     state,
+    scopedStudents,
+    publicDisclosureSnapshot,
     language,
     setLanguage,
     activeRole,
@@ -2861,6 +3078,11 @@ export function useSchoolStore() {
     updateUserRoleAccount,
     linkGuardianByPhoneOrStudentId,
     reviewGuardianClaimRequest,
+    upsertPurposeConsent,
+    submitPrivacyRequest,
+    updatePrivacyRequestStatus,
+    publishMandatoryDisclosure,
+    refreshServerAuditLogs,
   };
 }
 

@@ -102,6 +102,9 @@ export const ALL_PERMISSIONS: Permission[] = [
   'manage_foundation',
   'use_ai_assistant',
   'view_audit_logs',
+  'view_health_records',
+  'edit_health_records',
+  'manage_privacy_compliance',
 ];
 
 export const DEFAULT_ROLE_PERMISSIONS: Record<UserRole, Permission[]> = {
@@ -128,6 +131,9 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<UserRole, Permission[]> = {
     'manage_foundation',
     'use_ai_assistant',
     'view_audit_logs',
+    'view_health_records',
+    'edit_health_records',
+    'manage_privacy_compliance',
   ],
   school_admin: [
     'view_dashboard',
@@ -142,6 +148,7 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<UserRole, Permission[]> = {
     'manage_visitors',
     'use_ai_assistant',
     'view_audit_logs',
+    'manage_privacy_compliance',
   ],
   accountant: [
     'view_dashboard',
@@ -181,6 +188,7 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<UserRole, Permission[]> = {
     'manage_inventory',
     'use_ai_assistant',
   ],
+  health_staff: ['view_dashboard', 'view_students', 'view_health_records', 'edit_health_records'],
   librarian: ['view_dashboard', 'view_students', 'manage_library'],
   transport_manager: ['view_dashboard', 'view_students', 'manage_transport'],
   guardian: ['view_parent_portal'],

@@ -6,6 +6,7 @@ import type { LandingController } from '../../hooks/useLandingController';
 import type { SchoolStore } from '../../state/useSchoolStore';
 import type { AdmissionApplication } from '../../types/school';
 import type { NavSection } from '../DashboardView';
+import { DEFAULT_GRIEVANCE_OFFICER } from '../../core/disclosureEngine';
 import type { PrintablePayload } from '../PrintableDocumentModal';
 
 interface Props {
@@ -14,6 +15,7 @@ interface Props {
   store: SchoolStore;
   onEnterWorkspace: (section?: NavSection, subTab?: string) => void;
   onPrint?: (doc: PrintablePayload) => void;
+  onOpenDisclosure?: () => void;
 }
 
 const UNMARKED_WINDOW_INDICES = new Set([9, 16, 23, 36]);
@@ -55,7 +57,7 @@ const ADMISSION_CLASS_OPTIONS = [
   'Class 11',
 ] as const;
 
-export function HorizonDigitalLanding({ controller, store, onEnterWorkspace }: Props) {
+export function HorizonDigitalLanding({ controller, store, onEnterWorkspace, onOpenDisclosure }: Props) {
   const { state, language, isHi, campusFacts, scrollToAnchor } = controller;
 
   const [colorTheme, setColorTheme] = useState<'green' | 'blue'>(() => {
@@ -82,7 +84,8 @@ export function HorizonDigitalLanding({ controller, store, onEnterWorkspace }: P
   const [childName, setChildName] = useState('');
   const [dob, setDob] = useState('');
   const [applyingClass, setApplyingClass] = useState('');
-  const [dpdpConsent, setDpdpConsent] = useState(true);
+  const [dpdpConsent, setDpdpConsent] = useState(false);
+  const [updatesOptIn, setUpdatesOptIn] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Record<string, boolean>>({});
   const [formErrorMsg, setFormErrorMsg] = useState<string | null>(null);
   const [submittedApp, setSubmittedApp] = useState<AdmissionApplication | null>(null);
@@ -260,6 +263,9 @@ export function HorizonDigitalLanding({ controller, store, onEnterWorkspace }: P
       return;
     }
 
+    const consentPurposes: ('admissions_processing' | 'communications_whatsapp_sms')[] = ['admissions_processing'];
+    if (updatesOptIn) consentPurposes.push('communications_whatsapp_sms');
+
     const created = store.submitPublicAdmissionEnquiry({
       studentName: trimmedChild,
       dob,
@@ -267,8 +273,11 @@ export function HorizonDigitalLanding({ controller, store, onEnterWorkspace }: P
       fatherName: trimmedParent,
       primaryPhone: phoneCheck.localTenDigits || phone.trim(),
       address: 'Korba, Chhattisgarh',
-      whatsappAvailable: true,
+      whatsappAvailable: updatesOptIn,
       preferredLanguage: language,
+      consentPurposes,
+      consentNoticeVersion: 'DPDP-2026.1',
+      consentUpdatesOptIn: updatesOptIn,
     });
 
     setSubmittedApp(created);
@@ -277,6 +286,8 @@ export function HorizonDigitalLanding({ controller, store, onEnterWorkspace }: P
     setChildName('');
     setDob('');
     setApplyingClass('');
+    setDpdpConsent(false);
+    setUpdatesOptIn(false);
     setFieldErrors({});
   };
 
@@ -440,6 +451,15 @@ export function HorizonDigitalLanding({ controller, store, onEnterWorkspace }: P
             </a>
             <a href="#admissions" onClick={(e) => handleJump(e, '#admissions')}>
               {isHi ? 'प्रवेश' : 'Admissions'}
+            </a>
+            <a
+              href="#disclosure"
+              onClick={(e) => {
+                e.preventDefault();
+                onOpenDisclosure?.();
+              }}
+            >
+              {isHi ? 'अनिवार्य प्रकटीकरण' : 'Disclosure'}
             </a>
           </div>
 
@@ -1216,19 +1236,45 @@ export function HorizonDigitalLanding({ controller, store, onEnterWorkspace }: P
                     ))}
                   </select>
                 </div>
-                <label className="flex items-start gap-2.5 text-xs text-[var(--ink-muted)] cursor-pointer select-none">
-                  <input
-                    type="checkbox"
-                    checked={dpdpConsent}
-                    onChange={(e) => setDpdpConsent(e.target.checked)}
-                    className="mt-0.5 accent-[#e8c25a]"
-                  />
-                  <span>
+                <div className="space-y-2 text-xs text-[var(--ink-muted)] border border-white/15 rounded-xl p-3 bg-white/5">
+                  <p className="font-semibold text-[var(--ink-strong,#fff)] text-[11px] uppercase tracking-wider">
+                    {isHi ? 'उद्देश्य-विशेष गोपनीयता सूचना (DPDP-2026.1)' : 'Purpose-Specific Privacy Notice (DPDP-2026.1)'}
+                  </p>
+                  <label className="flex items-start gap-2.5 cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={dpdpConsent}
+                      onChange={(e) => setDpdpConsent(e.target.checked)}
+                      className="mt-0.5 accent-[#e8c25a]"
+                      required
+                    />
+                    <span>
+                      <strong>{isHi ? 'अनिवार्य: ' : 'Required: '}</strong>
+                      {isHi
+                        ? 'केवल प्रवेश पूछताछ और परामर्श के लिए इस विवरण के उपयोग की अनुमति देता/देती हूँ।'
+                        : "I consent to St. Xavier's Korba using these details solely for admission enquiry & counselling."}
+                    </span>
+                  </label>
+                  <label className="flex items-start gap-2.5 cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={updatesOptIn}
+                      onChange={(e) => setUpdatesOptIn(e.target.checked)}
+                      className="mt-0.5 accent-[#e8c25a]"
+                    />
+                    <span>
+                      <strong>{isHi ? 'वैकल्पिक: ' : 'Optional: '}</strong>
+                      {isHi
+                        ? 'मेरे नंबर पर प्रवेश तिथियों व फॉलो-अप के लिए WhatsApp/SMS संदेश भेजें।'
+                        : 'Send optional admission follow-up updates to my number via WhatsApp/SMS.'}
+                    </span>
+                  </label>
+                  <p className="text-[11px] opacity-80">
                     {isHi
-                      ? 'मैं प्रवेश संपर्क हेतु विवरण सहेजने की अनुमति देता/देती हूँ (DPDP सहमति)।'
-                      : "I consent to sharing these details with St. Xavier's Korba admissions office for follow-up."}
-                  </span>
-                </label>
+                      ? 'अलग सत्यापित सहमति के बिना छात्र की वास्तविक तस्वीर प्रकाशित नहीं की जाती।'
+                      : 'Real student photographs are never published without separate verifiable parental consent.'}
+                  </p>
+                </div>
                 <button className="hdx-btn-gold hdx-btn-full" type="submit">
                   {isHi ? 'पूछताछ भेजें' : 'Send enquiry'}
                 </button>
@@ -1315,10 +1361,10 @@ export function HorizonDigitalLanding({ controller, store, onEnterWorkspace }: P
           <nav aria-label={isHi ? 'जानकारी' : 'Information'}>
             <h4>{isHi ? 'जानकारी' : 'Information'}</h4>
             <a
-              href="#about"
+              href="#disclosure"
               onClick={(e) => {
                 e.preventDefault();
-                onEnterWorkspace('ai_settings', 'settings');
+                onOpenDisclosure?.();
               }}
             >
               {isHi ? 'अनिवार्य सार्वजनिक प्रकटीकरण' : 'Mandatory public disclosure'}
@@ -1326,6 +1372,24 @@ export function HorizonDigitalLanding({ controller, store, onEnterWorkspace }: P
             <a href="#academics" onClick={(e) => handleJump(e, '#academics')}>{isHi ? 'संकाय एवं करियर' : 'Careers'}</a>
             <a href="#admissions" onClick={(e) => handleJump(e, '#admissions')}>{isHi ? 'संपर्क' : 'Contact'}</a>
           </nav>
+        </div>
+
+        <div className="hdx-wrap mt-6 pt-5 border-t border-white/15 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+          <div className="space-y-0.5">
+            <p className="font-semibold text-[#e8c25a]">
+              {isHi ? 'शिकायत एवं DPDP निवारण अधिकारी:' : 'Grievance & DPDP Redressal Officer:'}{' '}
+              {(state.config.grievanceOfficer ?? DEFAULT_GRIEVANCE_OFFICER).name}
+            </p>
+            <p className="hdx-muted">
+              {(state.config.grievanceOfficer ?? DEFAULT_GRIEVANCE_OFFICER).email} ·{' '}
+              {(state.config.grievanceOfficer ?? DEFAULT_GRIEVANCE_OFFICER).phone}
+            </p>
+          </div>
+          <p className="hdx-muted max-w-md text-[11px]">
+            {isHi
+              ? 'नोट: इस पृष्ठ के नमूना चित्र प्रदर्शनात्मक हैं; वास्तविक छात्र फ़ोटो सत्यापित अभिभावक सहमति के बिना प्रकाशित नहीं किए जाते।'
+              : 'Sample photos are illustrative. Real student photos are published only with verifiable parental consent on record.'}
+          </p>
         </div>
 
         <p className="hdx-footer__demo">

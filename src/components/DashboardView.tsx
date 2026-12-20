@@ -13,6 +13,7 @@ export type NavSection =
   | 'communications'
   | 'parent_portal'
   | 'campus_hr'
+  | 'privacy_compliance'
   | 'ai_settings';
 
 interface Props {

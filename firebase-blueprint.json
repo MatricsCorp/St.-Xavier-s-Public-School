@@ -29,6 +29,11 @@
         "campusProfile": { "type": "object" },
         "governanceLeaders": { "type": "array" },
         "factCheckClaims": { "type": "object" },
+        "grievanceOfficer": { "type": "object" },
+        "smcMembers": { "type": "array" },
+        "ptaMembers": { "type": "array" },
+        "boardResultsClass10": { "type": "array" },
+        "boardResultsClass12": { "type": "array" },
         "updatedBy": { "type": "string", "maxLength": 128 },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
@@ -52,6 +57,7 @@
             "teacher",
             "class_teacher",
             "office_staff",
+            "health_staff",
             "librarian",
             "transport_manager",
             "guardian",
@@ -126,6 +132,9 @@
         "fatherName": { "type": "string", "minLength": 2, "maxLength": 120 },
         "primaryPhone": { "type": "string", "maxLength": 20 },
         "consentAccepted": { "type": "boolean" },
+        "consentPurposes": { "type": "array" },
+        "consentNoticeVersion": { "type": "string", "maxLength": 40 },
+        "consentUpdatesOptIn": { "type": "boolean" },
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["studentName", "dob", "applyingClass", "fatherName", "primaryPhone", "consentAccepted", "createdAt"]
@@ -403,6 +412,81 @@
         "reviewedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["id", "guardianUid", "guardianEmail", "guardianName", "identifierKind", "identifierNormalized", "dob", "status", "createdAt"]
+    },
+    "StudentHealthRecord": {
+      "title": "StudentHealthRecord",
+      "description": "Isolated sensitive medical profile and health checkups restricted strictly to Principal, Super Admin, and Health Room staff.",
+      "type": "object",
+      "properties": {
+        "studentId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 40 },
+        "bloodGroup": { "type": "string", "maxLength": 10 },
+        "healthProfile": { "type": "object" },
+        "healthCheckups": { "type": "array" },
+        "updatedBy": { "type": "string", "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["studentId", "updatedBy", "updatedAt"]
+    },
+    "ConsentRecord": {
+      "title": "ConsentRecord",
+      "description": "Granular purpose-specific parental consent record storing timestamp, notice version, and parent identity verification method.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 60 },
+        "studentId": { "type": "string", "maxLength": 40 },
+        "studentName": { "type": "string", "maxLength": 120 },
+        "guardianId": { "type": "string", "maxLength": 60 },
+        "guardianUid": { "type": "string", "maxLength": 128 },
+        "guardianName": { "type": "string", "maxLength": 120 },
+        "purpose": { "type": "string", "enum": ["admissions_processing", "academic_records", "communications_whatsapp_sms", "photo_media_website", "health_room_care", "transport_tracking"] },
+        "status": { "type": "string", "enum": ["granted", "withdrawn"] },
+        "noticeVersion": { "type": "string", "maxLength": 40 },
+        "verificationMethod": { "type": "string", "enum": ["portal_google_verified", "verified_phone_otp", "in_person_id", "signed_paper_form", "digilocker_aadhaar_ekyc"] },
+        "verifiedBy": { "type": "string", "maxLength": 128 },
+        "verifiedAt": { "type": "string", "maxLength": 40 },
+        "notes": { "type": "string", "maxLength": 300 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "studentId", "guardianName", "purpose", "status", "noticeVersion", "verificationMethod", "verifiedBy", "updatedAt"]
+    },
+    "PrivacyRequest": {
+      "title": "PrivacyRequest",
+      "description": "Parent/guardian DPDP data rights request (access, correction, erasure, consent withdrawal) tracked with SLA due date and resolution.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 60 },
+        "requestType": { "type": "string", "enum": ["access", "correction", "erasure", "consent_withdrawal"] },
+        "studentId": { "type": "string", "maxLength": 40 },
+        "guardianUid": { "type": "string", "maxLength": 128 },
+        "requesterName": { "type": "string", "maxLength": 120 },
+        "requesterPhone": { "type": "string", "maxLength": 20 },
+        "description": { "type": "string", "maxLength": 1000 },
+        "status": { "type": "string", "enum": ["received", "verifying", "in_progress", "fulfilled", "rejected"] },
+        "dueDate": { "type": "string", "maxLength": 20 },
+        "resolutionSummary": { "type": "string", "maxLength": 600 },
+        "handledBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "requestType", "requesterName", "requesterPhone", "description", "status", "dueDate", "createdAt"]
+    },
+    "PublicDisclosure": {
+      "title": "PublicDisclosure",
+      "description": "Publicly readable CBSE Mandatory Public Disclosure snapshot published directly from School OS records by leadership.",
+      "type": "object",
+      "properties": {
+        "activeSession": { "type": "string", "maxLength": 20 },
+        "schoolName": { "type": "string", "maxLength": 160 },
+        "totalEnrolledStudents": { "type": "number" },
+        "grievanceOfficer": { "type": "object" },
+        "smcMembers": { "type": "array" },
+        "ptaMembers": { "type": "array" },
+        "boardResultsClass10": { "type": "array" },
+        "boardResultsClass12": { "type": "array" },
+        "updatedBy": { "type": "string", "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["schoolName", "activeSession", "updatedBy", "updatedAt"]
     }
   },
   "firestore": {
@@ -497,6 +581,22 @@
     "/foundation_records/{recordId}": {
       "schema": { "$ref": "#/entities/FoundationRecord" },
       "description": "Isolated Korba Development Educational Society scholarship and welfare aid ledger."
+    },
+    "/student_health_records/{studentId}": {
+      "schema": { "$ref": "#/entities/StudentHealthRecord" },
+      "description": "Split collection storing sensitive student health profiles and checkups restricted strictly to Principal, Super Admin, and Health Room staff."
+    },
+    "/consent_records/{recordId}": {
+      "schema": { "$ref": "#/entities/ConsentRecord" },
+      "description": "Purpose-specific verifiable parental consent records."
+    },
+    "/privacy_requests/{requestId}": {
+      "schema": { "$ref": "#/entities/PrivacyRequest" },
+      "description": "Parent/guardian DPDP rights requests (access, correction, erasure, withdrawal)."
+    },
+    "/public_disclosure/{docId}": {
+      "schema": { "$ref": "#/entities/PublicDisclosure" },
+      "description": "Public CBSE Mandatory Public Disclosure snapshot synced from School OS."
     },
     "/audit_logs/{logId}": {
       "schema": { "$ref": "#/entities/AuditLog" },

@@ -35,8 +35,9 @@ export function LandingAdmissionsAndPortals({
   const [guardianName, setGuardianName] = useState('');
   const [phone, setPhone] = useState('');
   const [villageAddress, setVillageAddress] = useState('');
-  const [whatsappAvailable, setWhatsappAvailable] = useState(true);
+  const [whatsappAvailable, setWhatsappAvailable] = useState(false);
   const [dpdpConsentAccepted, setDpdpConsentAccepted] = useState(false);
+  const [updatesOptIn, setUpdatesOptIn] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [submittedApp, setSubmittedApp] = useState<AdmissionApplication | null>(null);
 
@@ -83,6 +84,9 @@ export function LandingAdmissionsAndPortals({
       return;
     }
 
+    const consentPurposes: ('admissions_processing' | 'communications_whatsapp_sms')[] = ['admissions_processing'];
+    if (updatesOptIn) consentPurposes.push('communications_whatsapp_sms');
+
     const created = submitPublicAdmissionEnquiry({
       studentName,
       dob,
@@ -90,8 +94,11 @@ export function LandingAdmissionsAndPortals({
       fatherName: guardianName,
       primaryPhone: phoneCheck.localTenDigits || phone,
       address: villageAddress,
-      whatsappAvailable,
+      whatsappAvailable: whatsappAvailable && updatesOptIn,
       preferredLanguage: language,
+      consentPurposes,
+      consentNoticeVersion: 'DPDP-2026.1',
+      consentUpdatesOptIn: updatesOptIn,
     });
 
     setSubmittedApp(created);
@@ -100,7 +107,9 @@ export function LandingAdmissionsAndPortals({
     setGuardianName('');
     setPhone('');
     setVillageAddress('');
+    setWhatsappAvailable(false);
     setDpdpConsentAccepted(false);
+    setUpdatesOptIn(false);
   };
 
   const isMotion = variantTone === 'motion';
@@ -345,43 +354,62 @@ export function LandingAdmissionsAndPortals({
                   </div>
                 </div>
 
-                <div className="space-y-3 pt-1">
-                  <label className={`flex items-start gap-2.5 text-xs ${isMotion ? 'font-dm text-[#3E5649]' : 'text-[#486581]'}`}>
-                    <input
-                      type="checkbox"
-                      checked={whatsappAvailable}
-                      onChange={(e) => setWhatsappAvailable(e.target.checked)}
-                      className={`w-4 h-4 mt-0.5 shrink-0 ${isMotion ? 'accent-[#0D6A3B] rounded' : 'accent-[#F25C38] rounded'}`}
-                    />
-                    <span>
-                      {isHi
-                        ? 'इस नंबर पर व्हाट्सऐप उपलब्ध है (नहीं होने पर कार्यालय SMS या कॉल से संपर्क करेगा)'
-                        : 'WhatsApp is available on this number (otherwise our office contacts you via SMS or call)'}
-                    </span>
-                  </label>
-
-                  <label
-                    className={`flex items-start gap-2.5 text-xs p-3.5 border ${
+                <div className="space-y-2.5 pt-1">
+                  <div
+                    className={`p-3.5 border space-y-2.5 text-xs ${
                       isMotion
                         ? 'font-dm text-[#1A3828] bg-[#F3F7F4] border-[#D8E2DC] rounded-xl'
                         : 'text-[#1A2E4C] bg-[#F5FAFE] border-[#D8E7F3] rounded-2xl'
                     }`}
                   >
-                    <input
-                      id="enq-dpdp-consent"
-                      type="checkbox"
-                      checked={dpdpConsentAccepted}
-                      onChange={(e) => setDpdpConsentAccepted(e.target.checked)}
-                      className={`w-4 h-4 mt-0.5 shrink-0 ${isMotion ? 'accent-[#0D6A3B] rounded' : 'accent-[#215568] rounded'}`}
-                      required
-                    />
-                    <span className="leading-relaxed">
-                      <strong>{isHi ? 'गोपनीयता एवं अभिभावक सहमति (DPDP): ' : 'Privacy Notice & Guardian Consent: '}</strong>
+                    <p className="font-bold text-[11px] uppercase tracking-wider opacity-85">
                       {isHi
-                        ? 'मैं छात्र के कानूनी माता-पिता/अभिभावक के रूप में सहमत हूँ कि सेंट जेवियर्स पब्लिक स्कूल, कोरबा इस जानकारी का उपयोग केवल प्रवेश परामर्श व छात्र पंजीकरण के लिए करे। आधार विवरण वैकल्पिक है और किसी तीसरे पक्ष से साझा नहीं किया जाएगा।'
-                        : "As parent/legal guardian, I consent to St. Xavier's Public School, Korba using these details solely for admission counselling and school enrolment. Aadhaar is strictly optional and never sold or shared with third parties."}
-                    </span>
-                  </label>
+                        ? 'उद्देश्य-विशेष गोपनीयता सूचना (DPDP-2026.1)'
+                        : 'Purpose-Specific Privacy Notice (DPDP-2026.1)'}
+                    </p>
+
+                    <label className="flex items-start gap-2.5 cursor-pointer">
+                      <input
+                        id="enq-dpdp-consent"
+                        type="checkbox"
+                        checked={dpdpConsentAccepted}
+                        onChange={(e) => setDpdpConsentAccepted(e.target.checked)}
+                        className={`w-4 h-4 mt-0.5 shrink-0 ${isMotion ? 'accent-[#0D6A3B] rounded' : 'accent-[#215568] rounded'}`}
+                        required
+                      />
+                      <span className="leading-relaxed">
+                        <strong>{isHi ? 'अनिवार्य — प्रवेश पूछताछ एवं परामर्श: ' : 'Required — Admission Enquiry Processing: '}</strong>
+                        {isHi
+                          ? 'मैं कानूनी माता-पिता/अभिभावक के रूप में सेंट जेवियर्स पब्लिक स्कूल, कोरबा को इस डेटा का उपयोग केवल प्रवेश पूछताछ, परामर्श व पंजीकरण हेतु करने की सहमति देता/देती हूँ। आधार वैकल्पिक है।'
+                          : "As parent/legal guardian, I consent to St. Xavier's Public School, Korba using these details solely for admission counselling and registration. Aadhaar is strictly optional."}
+                      </span>
+                    </label>
+
+                    <label className="flex items-start gap-2.5 cursor-pointer">
+                      <input
+                        id="enq-updates-consent"
+                        type="checkbox"
+                        checked={updatesOptIn}
+                        onChange={(e) => {
+                          setUpdatesOptIn(e.target.checked);
+                          if (e.target.checked) setWhatsappAvailable(true);
+                        }}
+                        className={`w-4 h-4 mt-0.5 shrink-0 ${isMotion ? 'accent-[#0D6A3B] rounded' : 'accent-[#215568] rounded'}`}
+                      />
+                      <span className="leading-relaxed">
+                        <strong>{isHi ? 'वैकल्पिक — WhatsApp/SMS सूचनाएँ: ' : 'Optional — WhatsApp / SMS Updates: '}</strong>
+                        {isHi
+                          ? 'प्रवेश अनुवर्ती सूचनाएँ, तिथियाँ और परिसर भ्रमण संदेश मेरे नंबर पर WhatsApp/SMS द्वारा भेजे जा सकते हैं (कभी भी वापस लिया जा सकता है)।'
+                          : 'Send admission follow-ups, dates, and campus visit updates to my number via WhatsApp/SMS. Optional and withdrawable anytime.'}
+                      </span>
+                    </label>
+
+                    <p className="text-[11px] opacity-80 border-t border-black/10 pt-2">
+                      {isHi
+                        ? 'छात्र फ़ोटो/मीडिया: प्रवेश के बाद भी किसी छात्र की वास्तविक तस्वीर या वीडियो अलग सत्यापित अभिभावक सहमति के बिना प्रकाशित नहीं किए जाते।'
+                        : 'Student photos & media: No real student photograph or video is published without separate verifiable parental consent recorded after admission.'}
+                    </p>
+                  </div>
                 </div>
 
                 <button

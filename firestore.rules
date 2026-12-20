@@ -43,6 +43,12 @@ service cloud.firestore {
         : 'none';
     }
 
+    function userAssignedClasses() {
+      return userIsActive() && ('assignedClasses' in get(/databases/$(database)/documents/users/$(request.auth.uid)).data)
+        ? get(/databases/$(database)/documents/users/$(request.auth.uid)).data.assignedClasses
+        : [];
+    }
+
     function isSuperAdmin() {
       return isBootstrappedSuperAdmin() || (isSignedIn() && userRole() == 'super_admin');
     }
@@ -51,12 +57,25 @@ service cloud.firestore {
       return isSuperAdmin() || (isSignedIn() && userRole() in ['principal', 'school_admin']);
     }
 
+    function isHealthAuthorized() {
+      return isSuperAdmin() || (isSignedIn() && userRole() in ['principal', 'health_staff']);
+    }
+
     function isFinanceStaff() {
       return isSuperAdmin() || (isSignedIn() && userRole() in ['principal', 'accountant']);
     }
 
     function isAcademicStaff() {
       return isLeadership() || (isSignedIn() && userRole() in ['teacher', 'class_teacher']);
+    }
+
+    function isTeacherForStudent(studentData) {
+      return isSignedIn()
+        && userRole() in ['teacher', 'class_teacher']
+        && (
+          studentData.className in userAssignedClasses()
+          || (studentData.className + '-' + studentData.section) in userAssignedClasses()
+        );
     }
 
     function isAdmissionsStaff() {
@@ -68,7 +87,7 @@ service cloud.firestore {
     }
 
     function isSchoolEmployee() {
-      return isLeadership() || (isSignedIn() && userRole() in ['accountant', 'teacher', 'class_teacher', 'office_staff', 'librarian', 'transport_manager']);
+      return isLeadership() || (isSignedIn() && userRole() in ['accountant', 'teacher', 'class_teacher', 'office_staff', 'health_staff', 'librarian', 'transport_manager']);
     }
 
     // --- Validation Blueprints (Anti-Update-Gap) ---
@@ -81,7 +100,8 @@ service cloud.firestore {
           'classSubjects', 'attendanceCutoffTime', 'enableTransportModule',
           'enableLibraryModule', 'enableFoundationModule', 'collectAadhaar',
           'unverifiedFields', 'campusProfile', 'governanceLeaders', 'factCheckClaims',
-          'holidays', 'events', 'gradingRules',
+          'grievanceOfficer', 'smcMembers', 'ptaMembers', 'boardResultsClass10',
+          'boardResultsClass12', 'holidays', 'events', 'gradingRules',
           'updatedBy', 'updatedAt'
         ])
         && data.schoolName is string && data.schoolName.size() >= 2 && data.schoolName.size() <= 160
@@ -102,6 +122,11 @@ service cloud.firestore {
         && (!('campusProfile' in data) || data.campusProfile is map)
         && (!('governanceLeaders' in data) || (data.governanceLeaders is list && data.governanceLeaders.size() <= 10))
         && (!('factCheckClaims' in data) || data.factCheckClaims is map)
+        && (!('grievanceOfficer' in data) || data.grievanceOfficer is map)
+        && (!('smcMembers' in data) || (data.smcMembers is list && data.smcMembers.size() <= 30))
+        && (!('ptaMembers' in data) || (data.ptaMembers is list && data.ptaMembers.size() <= 30))
+        && (!('boardResultsClass10' in data) || (data.boardResultsClass10 is list && data.boardResultsClass10.size() <= 10))
+        && (!('boardResultsClass12' in data) || (data.boardResultsClass12 is list && data.boardResultsClass12.size() <= 10))
         && data.updatedBy == request.auth.uid
         && data.updatedAt == request.time;
     }
@@ -112,7 +137,7 @@ service cloud.firestore {
         && data.uid == uid
         && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
         && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
-        && data.role in ['super_admin', 'principal', 'school_admin', 'accountant', 'teacher', 'class_teacher', 'office_staff', 'librarian', 'transport_manager', 'guardian', 'student']
+        && data.role in ['super_admin', 'principal', 'school_admin', 'accountant', 'teacher', 'class_teacher', 'office_staff', 'health_staff', 'librarian', 'transport_manager', 'guardian', 'student']
         && (!('assignedClasses' in data) || (data.assignedClasses is list && data.assignedClasses.size() <= 20 && (data.assignedClasses.size() == 0 || data.assignedClasses[0] is string)))
         && (!('linkedStudentIds' in data) || (data.linkedStudentIds is list && data.linkedStudentIds.size() <= 10 && (data.linkedStudentIds.size() == 0 || data.linkedStudentIds[0] is string)))
         && (!('preferredLanguage' in data) || data.preferredLanguage in ['en', 'hi'])
@@ -133,8 +158,8 @@ service cloud.firestore {
           'browserPushEnabled', 'guardianTier', 'preferredLanguage', 'preferredChannel',
           'communicationConsent', 'accessibilityNotes', 'documents', 'concessionPercent',
           'scholarshipTag', 'transportRouteId', 'pickupStop', 'promotionHistory',
-          'authorizedPickups', 'healthProfile', 'healthCheckups', 'observationNotes',
-          'achievements', 'issuedCertificates', 'tcDetails', 'createdBy', 'createdAt', 'updatedAt'
+          'authorizedPickups', 'observationNotes', 'achievements', 'issuedCertificates',
+          'tcDetails', 'createdBy', 'createdAt', 'updatedAt'
         ])
         && isValidId(data.studentId) && data.studentId.size() <= 40
         && (!('admissionNo' in data) || (data.admissionNo is string && data.admissionNo.size() <= 40))
@@ -142,6 +167,8 @@ service cloud.firestore {
         && (!('dob' in data) || (data.dob is string && data.dob.size() <= 20))
         && (!('gender' in data) || data.gender in ['Male', 'Female', 'Other', 'Not Specified'])
         && (!('address' in data) || (data.address is string && data.address.size() <= 300))
+        && (!('apaarId' in data) || (data.apaarId is string && data.apaarId.size() <= 20))
+        && (!('penId' in data) || (data.penId is string && data.penId.size() <= 30))
         && data.session is string && data.session.size() >= 4 && data.session.size() <= 20
         && data.className is string && data.className.size() >= 1 && data.className.size() <= 30
         && data.section is string && data.section.size() >= 1 && data.section.size() <= 10
@@ -158,12 +185,98 @@ service cloud.firestore {
         && data.createdAt is timestamp;
     }
 
+    function isValidStudentHealthRecord(data, studentId) {
+      return data.keys().hasAll(['studentId', 'updatedBy', 'updatedAt'])
+        && data.keys().hasOnly(['studentId', 'bloodGroup', 'healthProfile', 'healthCheckups', 'updatedBy', 'updatedAt'])
+        && isValidId(data.studentId) && data.studentId == studentId && data.studentId.size() <= 40
+        && (!('bloodGroup' in data) || (data.bloodGroup is string && data.bloodGroup.size() <= 10))
+        && (!('healthProfile' in data) || data.healthProfile is map)
+        && (!('healthCheckups' in data) || (data.healthCheckups is list && data.healthCheckups.size() <= 50))
+        && data.updatedBy == request.auth.uid
+        && data.updatedAt == request.time;
+    }
+
+    function isValidConsentRecord(data) {
+      return data.keys().hasAll(['id', 'studentId', 'guardianName', 'purpose', 'status', 'noticeVersion', 'verificationMethod', 'verifiedBy', 'updatedAt'])
+        && data.keys().hasOnly([
+          'id', 'studentId', 'studentName', 'guardianId', 'guardianUid', 'guardianName',
+          'purpose', 'status', 'noticeVersion', 'verificationMethod', 'verifiedBy',
+          'verifiedAt', 'notes', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id) && data.id.size() <= 60
+        && isValidId(data.studentId) && data.studentId.size() <= 40
+        && (!('studentName' in data) || (data.studentName is string && data.studentName.size() <= 120))
+        && (!('guardianId' in data) || (data.guardianId is string && data.guardianId.size() <= 60))
+        && (!('guardianUid' in data) || (data.guardianUid is string && data.guardianUid.size() <= 128))
+        && data.guardianName is string && data.guardianName.size() >= 2 && data.guardianName.size() <= 120
+        && data.purpose in ['admissions_processing', 'academic_records', 'communications_whatsapp_sms', 'photo_media_website', 'health_room_care', 'transport_tracking']
+        && data.status in ['granted', 'withdrawn']
+        && data.noticeVersion is string && data.noticeVersion.size() >= 2 && data.noticeVersion.size() <= 40
+        && data.verificationMethod in ['portal_google_verified', 'verified_phone_otp', 'in_person_id', 'signed_paper_form', 'digilocker_aadhaar_ekyc']
+        && data.verifiedBy is string && data.verifiedBy.size() >= 2 && data.verifiedBy.size() <= 128
+        && (!('verifiedAt' in data) || (data.verifiedAt is string && data.verifiedAt.size() <= 40))
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 300))
+        && data.updatedAt == request.time;
+    }
+
+    function isValidPrivacyRequest(data) {
+      return data.keys().hasAll(['id', 'requestType', 'requesterName', 'requesterPhone', 'description', 'status', 'dueDate', 'createdAt'])
+        && data.keys().hasOnly([
+          'id', 'requestType', 'studentId', 'studentName', 'guardianId', 'guardianUid',
+          'requesterName', 'requesterPhone', 'requesterEmail', 'description', 'status',
+          'verificationMethod', 'submittedAt', 'dueDate', 'handledBy', 'resolutionSummary',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id) && data.id.size() <= 60
+        && data.requestType in ['access', 'correction', 'erasure', 'consent_withdrawal']
+        && (!('studentId' in data) || (data.studentId is string && data.studentId.size() <= 40))
+        && (!('studentName' in data) || (data.studentName is string && data.studentName.size() <= 120))
+        && (!('guardianId' in data) || (data.guardianId is string && data.guardianId.size() <= 60))
+        && (!('guardianUid' in data) || (data.guardianUid is string && data.guardianUid.size() <= 128))
+        && data.requesterName is string && data.requesterName.size() >= 2 && data.requesterName.size() <= 120
+        && data.requesterPhone is string && data.requesterPhone.size() >= 10 && data.requesterPhone.size() <= 20
+        && (!('requesterEmail' in data) || (data.requesterEmail is string && data.requesterEmail.size() <= 160))
+        && data.description is string && data.description.size() >= 10 && data.description.size() <= 1000
+        && data.status in ['received', 'verifying', 'in_progress', 'fulfilled', 'rejected']
+        && (!('verificationMethod' in data) || data.verificationMethod in ['portal_google_verified', 'verified_phone_otp', 'in_person_id', 'signed_paper_form', 'digilocker_aadhaar_ekyc'])
+        && (!('submittedAt' in data) || (data.submittedAt is string && data.submittedAt.size() <= 40))
+        && data.dueDate is string && data.dueDate.size() >= 8 && data.dueDate.size() <= 20
+        && (!('handledBy' in data) || (data.handledBy is string && data.handledBy.size() <= 128))
+        && (!('resolutionSummary' in data) || (data.resolutionSummary is string && data.resolutionSummary.size() <= 600))
+        && data.createdAt is timestamp;
+    }
+
+    function isValidPublicDisclosure(data) {
+      return data.keys().hasAll(['schoolName', 'activeSession', 'updatedBy', 'updatedAt'])
+        && data.keys().hasOnly([
+          'generatedAt', 'sourceLabel', 'schoolName', 'schoolNameHi', 'location', 'locationHi',
+          'foundationName', 'cbseAffiliationNo', 'schoolCode', 'activeSession', 'principalName',
+          'email', 'phone', 'website', 'enrolmentByClass', 'totalEnrolledStudents',
+          'teacherSummary', 'feeSummary', 'academicCalendar', 'smcMembers', 'ptaMembers',
+          'boardResultsClass10', 'boardResultsClass12', 'grievanceOfficer',
+          'photoConsentNoticeEn', 'photoConsentNoticeHi', 'updatedBy', 'updatedAt'
+        ])
+        && data.schoolName is string && data.schoolName.size() >= 2 && data.schoolName.size() <= 160
+        && data.activeSession is string && data.activeSession.size() >= 4 && data.activeSession.size() <= 20
+        && (!('totalEnrolledStudents' in data) || (data.totalEnrolledStudents is number && data.totalEnrolledStudents >= 0 && data.totalEnrolledStudents <= 50000))
+        && (!('enrolmentByClass' in data) || (data.enrolmentByClass is list && data.enrolmentByClass.size() <= 30))
+        && (!('feeSummary' in data) || (data.feeSummary is list && data.feeSummary.size() <= 30))
+        && (!('academicCalendar' in data) || (data.academicCalendar is list && data.academicCalendar.size() <= 120))
+        && (!('smcMembers' in data) || (data.smcMembers is list && data.smcMembers.size() <= 30))
+        && (!('ptaMembers' in data) || (data.ptaMembers is list && data.ptaMembers.size() <= 30))
+        && (!('boardResultsClass10' in data) || (data.boardResultsClass10 is list && data.boardResultsClass10.size() <= 10))
+        && (!('boardResultsClass12' in data) || (data.boardResultsClass12 is list && data.boardResultsClass12.size() <= 10))
+        && data.updatedBy == request.auth.uid
+        && data.updatedAt == request.time;
+    }
+
     function isValidPublicEnquiry(data) {
       return data.keys().hasAll(['studentName', 'dob', 'applyingClass', 'fatherName', 'primaryPhone', 'consentAccepted', 'createdAt'])
         && data.keys().hasOnly([
           'id', 'applicationNo', 'studentName', 'dob', 'applyingClass', 'fatherName',
           'motherName', 'primaryPhone', 'address', 'whatsappAvailable', 'preferredLanguage',
-          'consentAccepted', 'stage', 'createdAt'
+          'consentAccepted', 'consentPurposes', 'consentNoticeVersion', 'consentUpdatesOptIn',
+          'stage', 'createdAt'
         ])
         && data.studentName is string && data.studentName.size() >= 2 && data.studentName.size() <= 120
         && data.dob is string && data.dob.size() == 10 && data.dob.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
@@ -171,6 +284,9 @@ service cloud.firestore {
         && data.fatherName is string && data.fatherName.size() >= 2 && data.fatherName.size() <= 120
         && data.primaryPhone is string && data.primaryPhone.size() >= 10 && data.primaryPhone.size() <= 20
         && data.consentAccepted == true
+        && (!('consentPurposes' in data) || (data.consentPurposes is list && data.consentPurposes.size() <= 6 && (data.consentPurposes.size() == 0 || data.consentPurposes[0] is string)))
+        && (!('consentNoticeVersion' in data) || (data.consentNoticeVersion is string && data.consentNoticeVersion.size() <= 40))
+        && (!('consentUpdatesOptIn' in data) || data.consentUpdatesOptIn is bool)
         && data.createdAt == request.time;
     }
 
@@ -322,6 +438,15 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // Public Mandatory Disclosure Snapshot (Single public doc readable by website visitors, writable only by leadership)
+    match /public_disclosure/{docId} {
+      allow get: if isValidId(docId);
+      allow list: if false;
+      allow create: if isSignedIn() && isValidId(docId) && isValidPublicDisclosure(incoming()) && isLeadership();
+      allow update: if isSignedIn() && isValidId(docId) && isValidPublicDisclosure(incoming()) && isLeadership();
+      allow delete: if false;
+    }
+
     // User Accounts & RBAC (PII isolated to owner or Super Admin)
     match /users/{userId} {
       allow get: if isSignedIn() && isValidId(userId) && (request.auth.uid == userId || isSuperAdmin());
@@ -343,12 +468,26 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // Student Master Records (Guardian PII isolation enforced on get & list)
+    // Student Master Records (Scoped by role, teachers limited to assignedClasses, health data split out)
     match /students/{studentId} {
       allow get: if isSignedIn() && isValidId(studentId)
-        && (isSchoolEmployee() || existing().guardianUid == request.auth.uid);
+        && (
+          isLeadership()
+          || isAdmissionsStaff()
+          || isFinanceStaff()
+          || isHealthAuthorized()
+          || isTeacherForStudent(existing())
+          || existing().guardianUid == request.auth.uid
+        );
       allow list: if isSignedIn()
-        && (isSchoolEmployee() || resource.data.guardianUid == request.auth.uid);
+        && (
+          isLeadership()
+          || isAdmissionsStaff()
+          || isFinanceStaff()
+          || isHealthAuthorized()
+          || isTeacherForStudent(resource.data)
+          || resource.data.guardianUid == request.auth.uid
+        );
       allow create: if isSignedIn() && isValidId(studentId) && isValidStudent(incoming())
         && incoming().createdBy == request.auth.uid
         && incoming().createdAt == request.time
@@ -360,9 +499,60 @@ service cloud.firestore {
         && incoming().updatedAt == request.time
         && (
           isAdmissionsStaff() ||
-          (isAcademicStaff() && incoming().diff(existing()).affectedKeys().hasOnly(['rollNumber', 'section', 'observationNotes', 'healthProfile', 'updatedAt'])) ||
+          (isTeacherForStudent(existing()) && incoming().diff(existing()).affectedKeys().hasOnly(['rollNumber', 'section', 'observationNotes', 'achievements', 'updatedAt'])) ||
           (existing().guardianUid == request.auth.uid && incoming().diff(existing()).affectedKeys().hasOnly(['preferredLanguage', 'preferredChannel', 'whatsappAvailable', 'communicationConsent', 'updatedAt']))
         );
+      allow delete: if false;
+    }
+
+    // Split Collection: Student Health Records (Strictly limited to Super Admin, Principal, and Health Room staff)
+    match /student_health_records/{studentId} {
+      allow get: if isSignedIn() && isValidId(studentId) && isHealthAuthorized();
+      allow list: if isSignedIn() && isHealthAuthorized();
+      allow create: if isSignedIn() && isValidId(studentId) && isValidStudentHealthRecord(incoming(), studentId) && isHealthAuthorized();
+      allow update: if isSignedIn() && isValidId(studentId) && isValidStudentHealthRecord(incoming(), studentId) && isHealthAuthorized();
+      allow delete: if false;
+    }
+
+    // Purpose-Specific Verifiable Parental Consent Records (Append/update only, never deleted)
+    match /consent_records/{recordId} {
+      allow get: if isSignedIn() && isValidId(recordId)
+        && (isAdmissionsStaff() || existing().guardianUid == request.auth.uid);
+      allow list: if isSignedIn()
+        && (isAdmissionsStaff() || resource.data.guardianUid == request.auth.uid);
+      allow create: if isSignedIn() && isValidId(recordId) && isValidConsentRecord(incoming())
+        && (
+          isAdmissionsStaff() ||
+          (incoming().guardianUid == request.auth.uid && incoming().verificationMethod == 'portal_google_verified' && incoming().verifiedBy == request.auth.uid)
+        );
+      allow update: if isSignedIn() && isValidId(recordId) && isValidConsentRecord(incoming())
+        && incoming().studentId == existing().studentId
+        && incoming().purpose == existing().purpose
+        && incoming().updatedAt == request.time
+        && (
+          isAdmissionsStaff() ||
+          (existing().guardianUid == request.auth.uid && incoming().status == 'withdrawn' && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'notes', 'verifiedAt', 'updatedAt']))
+        );
+      allow delete: if false;
+    }
+
+    // Parent DPDP Rights Requests (Access, Correction, Erasure, Consent Withdrawal)
+    match /privacy_requests/{requestId} {
+      allow get: if isSignedIn() && isValidId(requestId)
+        && (isAdmissionsStaff() || existing().guardianUid == request.auth.uid);
+      allow list: if isSignedIn()
+        && (isAdmissionsStaff() || resource.data.guardianUid == request.auth.uid);
+      allow create: if isSignedIn() && isValidId(requestId) && isValidPrivacyRequest(incoming())
+        && incoming().status == 'received'
+        && incoming().createdAt == request.time
+        && (isAdmissionsStaff() || incoming().guardianUid == request.auth.uid);
+      allow update: if isSignedIn() && isValidId(requestId) && isValidPrivacyRequest(incoming())
+        && isAdmissionsStaff()
+        && incoming().id == existing().id
+        && incoming().requestType == existing().requestType
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'verificationMethod', 'handledBy', 'resolutionSummary', 'updatedAt']);
       allow delete: if false;
     }
 
@@ -394,7 +584,7 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // Public Website Enquiries (DPDP write-only for public visitors, readable only by staff)
+    // Public Website Enquiries (DPDP purpose-specific consent, write-only for public visitors)
     match /public_enquiries/{enquiryId} {
       allow get, list: if isSignedIn() && isAdmissionsStaff();
       allow create: if isValidId(enquiryId) && isValidPublicEnquiry(incoming());
@@ -417,9 +607,9 @@ service cloud.firestore {
     // Daily Attendance (Duplicate-safe deterministic ID, staff mark, guardian read-own)
     match /attendance/{recordId} {
       allow get: if isSignedIn() && isValidId(recordId)
-        && (isAcademicStaff() || isLeadership() || existing().guardianUid == request.auth.uid);
+        && (isLeadership() || isTeacherForStudent(existing()) || existing().guardianUid == request.auth.uid);
       allow list: if isSignedIn()
-        && (isAcademicStaff() || isLeadership() || resource.data.guardianUid == request.auth.uid);
+        && (isLeadership() || isTeacherForStudent(resource.data) || resource.data.guardianUid == request.auth.uid);
       allow create: if isSignedIn() && isValidId(recordId) && isValidAttendance(incoming())
         && incoming().markedBy == request.auth.uid
         && incoming().createdAt == request.time
@@ -468,9 +658,9 @@ service cloud.firestore {
     // Examinations & Approval-Gated Results
     match /exam_results/{resultId} {
       allow get: if isSignedIn() && isValidId(resultId)
-        && (isAcademicStaff() || (existing().guardianUid == request.auth.uid && existing().status == 'published'));
+        && (isLeadership() || isTeacherForStudent(existing()) || (existing().guardianUid == request.auth.uid && existing().status == 'published'));
       allow list: if isSignedIn()
-        && (isAcademicStaff() || (resource.data.guardianUid == request.auth.uid && resource.data.status == 'published'));
+        && (isLeadership() || isTeacherForStudent(resource.data) || (resource.data.guardianUid == request.auth.uid && resource.data.status == 'published'));
       allow create: if isSignedIn() && isValidId(resultId) && isValidExamResult(incoming())
         && incoming().enteredBy == request.auth.uid
         && incoming().createdAt == request.time
@@ -485,7 +675,7 @@ service cloud.firestore {
         && incoming().updatedAt == request.time
         && (
           (isLeadership() && incoming().diff(existing()).affectedKeys().hasOnly(['percentage', 'grade', 'status', 'approvedBy', 'publishedAt', 'updatedAt'])) ||
-          (isAcademicStaff() && existing().status in ['draft', 'submitted'] && incoming().status in ['draft', 'submitted'] && incoming().diff(existing()).affectedKeys().hasOnly(['marks', 'totalObtained', 'totalMax', 'passed', 'teacherRemark', 'percentage', 'grade', 'status', 'updatedAt']))
+          (isTeacherForStudent(existing()) && existing().status in ['draft', 'submitted'] && incoming().status in ['draft', 'submitted'] && incoming().diff(existing()).affectedKeys().hasOnly(['marks', 'totalObtained', 'totalMax', 'passed', 'teacherRemark', 'percentage', 'grade', 'status', 'updatedAt']))
         );
       allow delete: if false;
     }

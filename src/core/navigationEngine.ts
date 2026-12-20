@@ -8,7 +8,8 @@ export type AppOverlayId =
   | 'gallery_lightbox'
   | 'fee_table'
   | 'print_doc'
-  | 'manual_share';
+  | 'manual_share'
+  | 'disclosure';
 
 export interface AppRouteState {
   surface: 'landing' | 'workspace';
@@ -29,6 +30,7 @@ export const VALID_NAV_SECTIONS: readonly NavSection[] = [
   'communications',
   'parent_portal',
   'campus_hr',
+  'privacy_compliance',
   'ai_settings',
 ] as const;
 
@@ -40,6 +42,7 @@ export const VALID_OVERLAYS: readonly AppOverlayId[] = [
   'fee_table',
   'print_doc',
   'manual_share',
+  'disclosure',
 ] as const;
 
 export const DEFAULT_SUB_TABS: Partial<Record<NavSection, string>> = {
@@ -48,15 +51,17 @@ export const DEFAULT_SUB_TABS: Partial<Record<NavSection, string>> = {
   fees: 'collection',
   communications: 'cost',
   campus_hr: 'hr',
+  privacy_compliance: 'consents',
   ai_settings: 'ai',
 };
 
 const VALID_SUB_TABS: Partial<Record<NavSection, readonly string[]>> = {
-  students: ['directory', 'admissions'],
+  students: ['directory', 'admissions', 'apaar'],
   attendance: ['attendance', 'homework', 'timetable'],
   fees: ['collection', 'expenses', 'structures'],
   communications: ['cost', 'manual_share', 'queue', 'policy', 'self_service', 'notices'],
   campus_hr: ['hr', 'welfare', 'campus'],
+  privacy_compliance: ['consents', 'requests', 'disclosure', 'audit'],
   ai_settings: ['ai', 'settings', 'rbac', 'audit'],
 };
 
@@ -282,6 +287,7 @@ const SECTION_TITLES: Record<NavSection, { en: string; hi: string }> = {
   communications: { en: 'Communications', hi: 'सूचना एवं संदेश' },
   parent_portal: { en: 'Parent Portal', hi: 'अभिभावक पोर्टल' },
   campus_hr: { en: 'Campus, HR & Welfare', hi: 'परिसर, स्टाफ़ एवं कल्याण' },
+  privacy_compliance: { en: 'Privacy & Compliance', hi: 'गोपनीयता एवं अनुपालन' },
   ai_settings: { en: 'AI & Settings', hi: 'AI एवं सेटिंग्स' },
 };
 
