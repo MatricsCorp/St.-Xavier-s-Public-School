@@ -1000,33 +1000,34 @@
   stroke-linecap: round;
 }
 
-/* hero: clear glass overlays without visible box borders */
+/* hero: clear glass overlays without visible box borders (both blue and green themes) */
 .hdx-hero .hdx-glass-clear,
-.hdx-hero .hdx-btn-clear {
+.hdx-hero .hdx-btn-clear,
+.hdx-root[data-hdx-theme="green"] .hdx-hero .hdx-glass-clear,
+.hdx-root[data-hdx-theme="green"] .hdx-hero .hdx-btn-clear {
   box-shadow: none;
-  background: transparent;
-}
-
-/* hero copy card: always fully transparent in both blue and green themes */
-.hdx-hero .hdx-hero__copy,
-.hdx-root[data-hdx-theme="green"] .hdx-hero .hdx-hero__copy {
   background: transparent;
   border: none;
-  box-shadow: none;
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
 }
 
-.hdx-hero .hdx-hero__copy::before,
-.hdx-hero .hdx-hero__copy::after,
-.hdx-root[data-hdx-theme="green"] .hdx-hero .hdx-hero__copy::before,
-.hdx-root[data-hdx-theme="green"] .hdx-hero .hdx-hero__copy::after,
 .hdx-hero .hdx-glass-clear::before,
 .hdx-hero .hdx-glass-clear::after,
+.hdx-root[data-hdx-theme="green"] .hdx-hero .hdx-glass-clear::before,
+.hdx-root[data-hdx-theme="green"] .hdx-hero .hdx-glass-clear::after,
+.hdx-hero .hdx-btn-clear::before,
+.hdx-hero .hdx-btn-clear::after,
+.hdx-root[data-hdx-theme="green"] .hdx-hero .hdx-btn-clear::before,
+.hdx-root[data-hdx-theme="green"] .hdx-hero .hdx-btn-clear::after,
 .hdx-hero .hdx-nav.hdx-glass-frost::before,
 .hdx-hero .hdx-nav.hdx-glass-frost::after,
+.hdx-root[data-hdx-theme="green"] .hdx-hero .hdx-nav.hdx-glass-frost::before,
+.hdx-root[data-hdx-theme="green"] .hdx-hero .hdx-nav.hdx-glass-frost::after,
 .hdx-hero .hdx-mobile-menu.hdx-glass-frost::before,
-.hdx-hero .hdx-mobile-menu.hdx-glass-frost::after {
+.hdx-hero .hdx-mobile-menu.hdx-glass-frost::after,
+.hdx-root[data-hdx-theme="green"] .hdx-hero .hdx-mobile-menu.hdx-glass-frost::before,
+.hdx-root[data-hdx-theme="green"] .hdx-hero .hdx-mobile-menu.hdx-glass-frost::after {
   display: none;
 }
 
