@@ -1007,6 +1007,20 @@
   background: transparent;
 }
 
+/* hero copy card: always fully transparent in both blue and green themes */
+.hdx-hero .hdx-hero__copy,
+.hdx-root[data-hdx-theme="green"] .hdx-hero .hdx-hero__copy {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.hdx-hero .hdx-hero__copy::before,
+.hdx-hero .hdx-hero__copy::after,
+.hdx-root[data-hdx-theme="green"] .hdx-hero .hdx-hero__copy::before,
+.hdx-root[data-hdx-theme="green"] .hdx-hero .hdx-hero__copy::after,
 .hdx-hero .hdx-glass-clear::before,
 .hdx-hero .hdx-glass-clear::after,
 .hdx-hero .hdx-nav.hdx-glass-frost::before,
