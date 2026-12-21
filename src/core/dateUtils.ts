@@ -102,3 +102,116 @@ export function useTodayIST(): string {
 
   return today;
 }
+
+/**
+ * Detects Firestore Timestamp instances and plain { seconds, nanoseconds } timestamp objects.
+ */
+function extractTimestampDate(value: unknown): Date | null {
+  if (value instanceof Date) {
+    return Number.isNaN(value.getTime()) ? null : value;
+  }
+  if (value && typeof value === 'object') {
+    const obj = value as { toDate?: unknown; seconds?: unknown; nanoseconds?: unknown; _seconds?: unknown; _nanoseconds?: unknown };
+    if (typeof obj.toDate === 'function') {
+      try {
+        const d = (obj.toDate as () => unknown)();
+        if (d instanceof Date && !Number.isNaN(d.getTime())) return d;
+      } catch {
+        return null;
+      }
+    }
+    const secs = typeof obj.seconds === 'number' ? obj.seconds : typeof obj._seconds === 'number' ? obj._seconds : null;
+    if (secs !== null) {
+      const nanos =
+        typeof obj.nanoseconds === 'number'
+          ? obj.nanoseconds
+          : typeof obj._nanoseconds === 'number'
+            ? obj._nanoseconds
+            : 0;
+      const d = new Date(secs * 1000 + Math.floor(nanos / 1_000_000));
+      return Number.isNaN(d.getTime()) ? null : d;
+    }
+  }
+  return null;
+}
+
+/**
+ * Safely converts string, Date, Firestore Timestamp, { seconds, nanoseconds }, or epoch ms to an ISO string.
+ * Returns empty string for null/undefined/unparseable values so callers can never crash on .slice/.localeCompare.
+ */
+export function toIsoString(value: unknown, fallback = ''): string {
+  if (typeof value === 'string') return value;
+  if (typeof value === 'number' && Number.isFinite(value)) {
+    const d = new Date(value);
+    return Number.isNaN(d.getTime()) ? fallback : d.toISOString();
+  }
+  const d = extractTimestampDate(value);
+  return d ? d.toISOString() : fallback;
+}
+
+export function formatShortDate(value: unknown, fallback = ''): string {
+  const iso = toIsoString(value);
+  return iso ? iso.slice(0, 10) : fallback;
+}
+
+export function formatShortDateTime(value: unknown, length: 16 | 19 = 16, fallback = ''): string {
+  const iso = toIsoString(value);
+  return iso ? iso.slice(0, length).replace('T', ' ') : fallback;
+}
+
+export function formatBillingMonthFromTimestamp(value: unknown): string {
+  const iso = toIsoString(value);
+  return iso.length >= 7 ? iso.slice(0, 7) : '';
+}
+
+export function toTimestampMs(value: unknown): number {
+  const d = extractTimestampDate(value);
+  if (d) return d.getTime();
+  if (typeof value === 'number' && Number.isFinite(value)) return value;
+  if (typeof value === 'string') {
+    const parsed = Date.parse(value);
+    return Number.isNaN(parsed) ? 0 : parsed;
+  }
+  return 0;
+}
+
+export function compareIsoDesc(a: unknown, b: unknown): number {
+  return toIsoString(b).localeCompare(toIsoString(a));
+}
+
+export function compareIsoAsc(a: unknown, b: unknown): number {
+  return toIsoString(a).localeCompare(toIsoString(b));
+}
+
+/**
+ * Recursively converts Firestore Timestamp objects, plain { seconds, nanoseconds } structs,
+ * and Date instances inside loaded documents into ISO-8601 strings.
+ */
+export function normalizeTimestampsDeep<T>(value: T, seen = new WeakSet<object>()): T {
+  if (value === null || value === undefined) return value;
+  const tsDate = extractTimestampDate(value);
+  if (tsDate) {
+    return tsDate.toISOString() as unknown as T;
+  }
+  if (typeof value !== 'object') return value;
+
+  if (seen.has(value as object)) return value;
+  seen.add(value as object);
+
+  if (Array.isArray(value)) {
+    return value.map((item) => normalizeTimestampsDeep(item, seen)) as unknown as T;
+  }
+
+  // Only traverse plain objects
+  const proto = Object.getPrototypeOf(value);
+  if (proto !== Object.prototype && proto !== null) {
+    return value;
+  }
+
+  const out: Record<string, unknown> = {};
+  for (const [key, entry] of Object.entries(value as Record<string, unknown>)) {
+    out[key] = normalizeTimestampsDeep(entry, seen);
+  }
+  return out as T;
+}
+

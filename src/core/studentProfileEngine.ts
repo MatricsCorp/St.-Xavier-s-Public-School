@@ -1,3 +1,4 @@
+import { compareIsoAsc, toIsoString } from './dateUtils';
 import type {
   AttendanceRecord,
   AttendanceStatus,
@@ -141,8 +142,8 @@ export function buildMonthlyAttendanceCalendar(
 
   const byDate = new Map<string, AttendanceRecord>();
   for (const r of records) {
-    if (r.studentId === studentId && r.date.startsWith(yearMonth)) {
-      byDate.set(r.date, r);
+    if (r.studentId === studentId && toIsoString(r.date).startsWith(yearMonth)) {
+      byDate.set(toIsoString(r.date).slice(0, 10), r);
     }
   }
 
@@ -200,7 +201,7 @@ export function detectAttendanceRisk(
 ): AttendanceRiskReport {
   const mine = records
     .filter((r) => r.studentId === studentId)
-    .sort((a, b) => a.date.localeCompare(b.date));
+    .sort((a, b) => compareIsoAsc(a.date, b.date));
 
   const totalDays = mine.length;
   let presentEquivalent = 0;

@@ -16,6 +16,7 @@ import {
   Trash2,
   Users,
 } from 'lucide-react';
+import { compareIsoDesc, formatShortDate } from '../core/dateUtils';
 import {
   calculateStudentFeeSummary,
   formatINR,
@@ -232,7 +233,7 @@ export function StudentProfile360View({
     () =>
       state.attendance
         .filter((a) => a.studentId === student.studentId)
-        .sort((a, b) => b.date.localeCompare(a.date)),
+        .sort((a, b) => compareIsoDesc(a.date, b.date)),
     [state.attendance, student.studentId]
   );
 
@@ -245,7 +246,7 @@ export function StudentProfile360View({
     () =>
       state.feeTransactions
         .filter((t) => t.studentId === student.studentId)
-        .sort((a, b) => b.date.localeCompare(a.date)),
+        .sort((a, b) => compareIsoDesc(a.date, b.date)),
     [state.feeTransactions, student.studentId]
   );
 
@@ -1437,7 +1438,7 @@ export function StudentProfile360View({
                       <span className="capitalize">{n.deliveryStatus.replace('_', ' ')}</span>
                     </div>
                     <p className="text-slate-700 leading-relaxed">{n.message}</p>
-                    <p className="text-[11px] text-slate-400 font-mono-tabular">{n.createdAt.slice(0, 10)}</p>
+                    <p className="text-[11px] text-slate-400 font-mono-tabular">{formatShortDate(n.createdAt)}</p>
                   </div>
                 ))}
               </div>

@@ -13,7 +13,7 @@ import {
   Trash2,
   UserCog,
 } from 'lucide-react';
-import { useTodayIST } from '../core/dateUtils';
+import { formatShortDateTime, useTodayIST } from '../core/dateUtils';
 import { ALL_PERMISSIONS, getSubjectsForClass, summarizeSchoolMetrics } from '../core/schoolEngine';
 import { ROLE_LABELS } from '../data/i18n';
 import { getAuthIdToken } from '../firebase';
@@ -771,7 +771,7 @@ export function AiAssistantSettingsView({ store, activeTab, onTabChange }: Props
               <tbody className="divide-y divide-slate-100">
                 {state.auditLogs.map((log) => (
                   <tr key={log.id}>
-                    <td className="px-4 py-3 font-mono-tabular text-slate-500 whitespace-nowrap">{log.timestamp.slice(0, 19).replace('T', ' ')}</td>
+                    <td className="px-4 py-3 font-mono-tabular text-slate-500 whitespace-nowrap">{formatShortDateTime(log.timestamp, 19)}</td>
                     <td className="px-4 py-3 whitespace-nowrap font-medium text-slate-900">{log.actorName} <span className="text-slate-500">({log.actorRole})</span></td>
                     <td className="px-4 py-3 font-mono-tabular text-slate-700 whitespace-nowrap">{log.action} · {log.module}</td>
                     <td className="px-4 py-3 text-slate-700">{log.summary}</td>

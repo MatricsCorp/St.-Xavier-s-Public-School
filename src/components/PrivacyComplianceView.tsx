@@ -10,6 +10,7 @@ import {
   ShieldCheck,
   UserCheck,
 } from 'lucide-react';
+import { compareIsoDesc, formatShortDateTime } from '../core/dateUtils';
 import {
   buildMandatoryDisclosureData,
   DEFAULT_GRIEVANCE_OFFICER,
@@ -96,7 +97,7 @@ export const PrivacyComplianceView: React.FC<PrivacyComplianceViewProps> = ({
   );
 
   const filteredConsents = useMemo(() => {
-    const base = [...store.state.consentRecords].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+    const base = [...store.state.consentRecords].sort((a, b) => compareIsoDesc(a.updatedAt, b.updatedAt));
     if (consentPurposeFilter === 'all') return base;
     return base.filter((c) => c.purpose === consentPurposeFilter);
   }, [store.state.consentRecords, consentPurposeFilter]);
@@ -370,7 +371,7 @@ export const PrivacyComplianceView: React.FC<PrivacyComplianceViewProps> = ({
                         {c.notes && <div className="text-[11px] text-slate-500 mt-0.5">{c.notes}</div>}
                       </td>
                       <td className="px-4 py-3 font-mono text-[11px] text-slate-600">
-                        <div>{c.updatedAt.slice(0, 16).replace('T', ' ')}</div>
+                        <div>{formatShortDateTime(c.updatedAt, 16)}</div>
                         <div className="text-slate-400">{c.noticeVersion}</div>
                       </td>
                       <td className="px-4 py-3 text-slate-700">{c.verifiedBy}</td>
@@ -679,7 +680,7 @@ export const PrivacyComplianceView: React.FC<PrivacyComplianceViewProps> = ({
                   {store.state.auditLogs.slice(0, 100).map((log) => (
                     <tr key={log.id}>
                       <td className="px-4 py-2.5 font-mono text-[11px] text-slate-500 whitespace-nowrap">
-                        {log.timestamp.slice(0, 19).replace('T', ' ')}
+                        {formatShortDateTime(log.timestamp, 19)}
                       </td>
                       <td className="px-4 py-2.5 whitespace-nowrap">
                         <div className="font-semibold text-slate-800">{log.actorName}</div>

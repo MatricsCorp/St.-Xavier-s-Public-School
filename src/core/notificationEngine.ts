@@ -17,7 +17,7 @@ import {
   formatINR,
   getGuardianScopedPortfolio,
 } from './schoolEngine';
-import { getNowISTIso, getTodayIST } from './dateUtils';
+import { formatBillingMonthFromTimestamp, getNowISTIso, getTodayIST, toTimestampMs } from './dateUtils';
 
 export const DEFAULT_COMMUNICATION_POLICY: CommunicationPolicyConfig = {
   activeWhatsappProvider: 'meta_cloud_api',
@@ -57,8 +57,8 @@ export const DEFAULT_COMMUNICATION_POLICY: CommunicationPolicyConfig = {
   },
 };
 
-export function getBillingMonth(isoDateOrTimestamp = getTodayIST()): string {
-  return isoDateOrTimestamp.slice(0, 7);
+export function getBillingMonth(isoDateOrTimestamp: unknown = getTodayIST()): string {
+  return formatBillingMonthFromTimestamp(isoDateOrTimestamp);
 }
 
 export function getEffectiveConsent(student: Student): GuardianCommunicationConsent {
@@ -705,7 +705,7 @@ export function buildConsolidatedFeeReminderBatch(
         n.guardianId === guardianId &&
         n.deliveryStatus !== 'suppressed' &&
         n.outstandingAmountSnapshot === entry.totalDue &&
-        nowMs - new Date(n.createdAt).getTime() < cooldownMs
+        nowMs - toTimestampMs(n.createdAt) < cooldownMs
     );
 
     if (policy.suppressRepeatedSameAmountFeeReminder && priorSameAmount) {
@@ -1127,7 +1127,7 @@ export function calculateMonthlySpend(
   let meta = 0;
   let provider = 0;
   for (const j of jobs) {
-    const jobMonth = j.billingMonth || j.createdAt.slice(0, 7);
+    const jobMonth = j.billingMonth || formatBillingMonthFromTimestamp(j.createdAt);
     if (jobMonth !== billingMonth) continue;
     if (j.deliveryStatus === 'suppressed' || j.deliveryStatus === 'failed') continue;
     meta += j.metaChargeInr ?? 0;
@@ -1144,8 +1144,8 @@ export function buildMonthlyCostReport(
   state: SchoolState,
   billingMonth = getBillingMonth()
 ): MonthlyCostReport {
-  const monthJobs = state.notifications.filter((j) => (j.billingMonth || j.createdAt.slice(0, 7)) === billingMonth);
-  const monthSelfService = state.selfServiceLogs.filter((s) => s.timestamp.slice(0, 7) === billingMonth);
+  const monthJobs = state.notifications.filter((j) => (j.billingMonth || formatBillingMonthFromTimestamp(j.createdAt)) === billingMonth);
+  const monthSelfService = state.selfServiceLogs.filter((s) => formatBillingMonthFromTimestamp(s.timestamp) === billingMonth);
   const activeStudents = state.students.filter((s) => s.status === 'active' || s.status === 'admitted');
   const distinctGuardians = new Set(activeStudents.map((s) => s.guardianId)).size;
 

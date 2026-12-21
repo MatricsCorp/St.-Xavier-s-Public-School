@@ -1,3 +1,4 @@
+import { compareIsoAsc } from './dateUtils';
 import type {
   BoardResultYearRecord,
   CommitteeMember,
@@ -236,7 +237,7 @@ export function buildMandatoryDisclosureData(params: {
       titleHi: ev.titleHi,
       kind: 'event' as const,
     })),
-  ].sort((a, b) => a.date.localeCompare(b.date));
+  ].sort((a, b) => compareIsoAsc(a.date, b.date));
 
   const live10 = deriveLiveBoardResult(examResults, 'Class 10', config.activeSession);
   const live12 = deriveLiveBoardResult(examResults, 'Class 12', config.activeSession);

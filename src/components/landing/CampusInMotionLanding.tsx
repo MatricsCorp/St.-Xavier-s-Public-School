@@ -62,6 +62,7 @@ import cimRoboticsImg from '../../assets/images/cim_motion/robotics.webp';
 import cimTrackImg from '../../assets/images/cim_motion/track.webp';
 import cimTrioImg from '../../assets/images/cim_motion/trio.webp';
 import cimWalkImg from '../../assets/images/cim_motion/walk.webp';
+import { formatShortDate } from '../../core/dateUtils';
 import { formatCircularAudience } from '../../core/landingHelpers';
 import { formatVariantCopy, pickVariantText, type LandingVariantSpec } from '../../core/landingVariants';
 import { formatINR } from '../../core/schoolEngine';
@@ -2352,7 +2353,7 @@ export function CampusInMotionLanding({ controller, spec, store, onEnterWorkspac
                                     </p>
                                   </div>
                                   <span className="font-mono-tabular text-[11px] text-[#5d7266] shrink-0">
-                                    {notice.publishedAt.slice(0, 10)}
+                                    {formatShortDate(notice.publishedAt)}
                                   </span>
                                 </div>
                               ))}
@@ -2441,7 +2442,7 @@ export function CampusInMotionLanding({ controller, spec, store, onEnterWorkspac
                                 {isHi ? notice.titleHi : notice.titleEn}
                               </p>
                               <p className="font-mono-tabular text-[11px] text-[#5d7266]">
-                                {notice.publishedAt.slice(0, 10)} · {formatCircularAudience(notice.audience, language)}
+                                {formatShortDate(notice.publishedAt)} · {formatCircularAudience(notice.audience, language)}
                               </p>
                             </div>
                             <button

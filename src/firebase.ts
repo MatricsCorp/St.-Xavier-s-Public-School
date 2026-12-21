@@ -13,12 +13,12 @@ import {
   query,
   serverTimestamp,
   setDoc,
-  Timestamp,
   updateDoc,
   where,
   type Firestore,
 } from 'firebase/firestore';
 import firebaseConfig from '../firebase-applet-config.json';
+import { normalizeTimestampsDeep, toIsoString } from './core/dateUtils';
 import type { MandatoryPublicDisclosureData } from './core/disclosureEngine';
 import { isHealthRecordAuthorized } from './core/privacyComplianceEngine';
 import type {
@@ -217,7 +217,7 @@ export async function listUserAccountsFromFirestore(): Promise<FirebaseUserAccou
   if (!auth.currentUser?.emailVerified) return [];
   try {
     const snap = await getDocs(collection(db, 'users'));
-    return snap.docs.map((d) => d.data() as FirebaseUserAccountRecord);
+    return snap.docs.map((d) => normalizeTimestampsDeep(d.data()) as FirebaseUserAccountRecord);
   } catch (error) {
     handleFirestoreError(error, OperationType.LIST, 'users');
   }
@@ -497,7 +497,7 @@ export async function loadPublicDisclosureFromFirestore(): Promise<MandatoryPubl
   try {
     const snap = await getDoc(doc(db, 'public_disclosure', 'main'));
     if (!snap.exists()) return null;
-    const raw = snap.data() as Record<string, unknown>;
+    const raw = normalizeTimestampsDeep(snap.data() as Record<string, unknown>);
     return raw as unknown as MandatoryPublicDisclosureData;
   } catch {
     return null;
@@ -521,11 +521,7 @@ export async function publishPublicDisclosureToFirestore(data: MandatoryPublicDi
 }
 
 function formatFirestoreTimestamp(val: unknown): string {
-  if (val instanceof Timestamp) {
-    return val.toDate().toISOString();
-  }
-  if (typeof val === 'string') return val;
-  return new Date().toISOString();
+  return toIsoString(val) || new Date().toISOString();
 }
 
 export async function loadAuditLogsFromFirestore(maxRows = 150): Promise<AuditLogEntry[]> {
@@ -578,7 +574,10 @@ export async function loadSchoolWorkspaceFromFirestore(
   async function safeList<T>(colName: string, q?: ReturnType<typeof query>): Promise<T[] | null> {
     try {
       const snap = await getDocs(q ?? query(collection(db, colName), limit(250)));
-      return snap.docs.map((d) => ({ ...(d.data() as Record<string, unknown>), id: d.id } as T));
+      return snap.docs.map((d) => {
+        const normalized = normalizeTimestampsDeep(d.data() as Record<string, unknown>);
+        return { ...normalized, id: d.id } as T;
+      });
     } catch {
       return null;
     }
@@ -620,7 +619,7 @@ export async function loadSchoolWorkspaceFromFirestore(
     try {
       const cfgSnap = await getDoc(doc(db, 'config', 'main'));
       if (cfgSnap.exists()) {
-        result.config = cfgSnap.data() as SchoolState['config'];
+        result.config = normalizeTimestampsDeep(cfgSnap.data()) as SchoolState['config'];
       }
     } catch {
       // ignore if config/main does not exist yet

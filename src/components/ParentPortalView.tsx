@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { BellRing, BookOpen, Calendar, CheckCircle2, Clock, CreditCard, ExternalLink, FileCheck, Link2, Printer, Send, ShieldCheck, XCircle } from 'lucide-react';
-import { useTodayIST } from '../core/dateUtils';
+import { formatShortDate, useTodayIST } from '../core/dateUtils';
 import { DEFAULT_GRIEVANCE_OFFICER } from '../core/disclosureEngine';
 import { getEffectiveConsent, isServiceWindowActive } from '../core/notificationEngine';
 import { parseOnboardingIdentifier } from '../core/parentOnboardingEngine';
@@ -546,7 +546,7 @@ export function ParentPortalView({ store, onPrint }: Props) {
                 <div key={job.id} className="py-3 space-y-1.5 text-xs">
                   <div className="flex items-center justify-between text-slate-500">
                     <span className="uppercase font-mono-tabular font-semibold text-[#1557C0]">{job.channel}</span>
-                    <span className="font-mono-tabular">{job.createdAt.slice(0, 10)}</span>
+                    <span className="font-mono-tabular">{formatShortDate(job.createdAt)}</span>
                   </div>
                   <p className="text-slate-800 leading-relaxed">{job.message}</p>
                   {job.documentRef && (

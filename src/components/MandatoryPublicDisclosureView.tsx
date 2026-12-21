@@ -14,6 +14,7 @@ import {
   Users,
   X,
 } from 'lucide-react';
+import { formatShortDate } from '../core/dateUtils';
 import type { MandatoryPublicDisclosureData } from '../core/disclosureEngine';
 import type { Language } from '../types/school';
 
@@ -31,7 +32,7 @@ export const MandatoryPublicDisclosureView: React.FC<MandatoryPublicDisclosureVi
   onClose,
 }) => {
   const hi = language === 'hi';
-  const generatedLabel = data.generatedAt ? data.generatedAt.slice(0, 10) : '';
+  const generatedLabel = formatShortDate(data.generatedAt);
 
   const content = (
     <div className={mode === 'overlay' ? 'bg-white rounded-3xl shadow-2xl border border-slate-200 max-w-6xl w-full mx-auto overflow-hidden' : 'space-y-6'}>

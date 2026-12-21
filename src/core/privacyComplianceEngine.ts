@@ -1,3 +1,4 @@
+import { compareIsoDesc, formatShortDate } from './dateUtils';
 import type {
   ConsentPurpose,
   ParentVerificationMethod,
@@ -90,10 +91,11 @@ export function canTransitionPrivacyRequestStatus(
 }
 
 export function computePrivacyRequestDueDate(submittedIsoDate: string, slaDays = 30): string {
-  const base = /^\d{4}-\d{2}-\d{2}/.test(submittedIsoDate)
-    ? new Date(`${submittedIsoDate.slice(0, 10)}T00:00:00Z`)
+  const safeIso = formatShortDate(submittedIsoDate);
+  const base = /^\d{4}-\d{2}-\d{2}$/.test(safeIso)
+    ? new Date(`${safeIso}T00:00:00Z`)
     : new Date();
-  if (Number.isNaN(base.getTime())) return submittedIsoDate.slice(0, 10);
+  if (Number.isNaN(base.getTime())) return safeIso || new Date().toISOString().slice(0, 10);
   base.setUTCDate(base.getUTCDate() + slaDays);
   return base.toISOString().slice(0, 10);
 }
@@ -181,7 +183,7 @@ export function getLatestConsentForPurpose(
 ): PurposeConsentRecord | undefined {
   return records
     .filter((r) => r.studentId === studentId && r.purpose === purpose)
-    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0];
+    .sort((a, b) => compareIsoDesc(a.updatedAt, b.updatedAt))[0];
 }
 
 export function hasVerifiablePhotoConsent(records: PurposeConsentRecord[], studentId: string): boolean {
@@ -208,5 +210,5 @@ export function validatePrivacyRequestInput(input: {
 
 export function isPrivacyRequestOverdue(req: PrivacyRequestRecord, todayIso: string): boolean {
   if (req.status === 'fulfilled' || req.status === 'rejected') return false;
-  return req.dueDate < todayIso;
+  return formatShortDate(req.dueDate) < formatShortDate(todayIso);
 }
